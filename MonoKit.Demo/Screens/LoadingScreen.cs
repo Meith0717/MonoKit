@@ -31,28 +31,29 @@ public class LoadingScreen(AppHost appHost, GameServiceContainer services, Conte
         var font = appHost.ContentProvider.Get<SpriteFont>("default");
         var bg = appHost.ContentProvider.Get<Texture2D>("logo_background");
 
-        UiRoot.AttachTexture(bg);
-        UiRoot.FillScale = FillScale.Fit;
+        Root.BackgroundTexture = bg;
 
         _progressBar = new UiSlider(interactive: false)
         {
-            Align = Align.S,
-            VSpace = 50,
+            RelX = 0.05f,
+            RelY = 0.92f,
             RelWidth = 0.9f,
-            RelHeight = 0.03f,
+            Height = 20,
+            AlignV = UiAlign.Start,
         };
-        UiRoot.Add(_progressBar);
+        Root.Add(_progressBar);
 
         _progress = new UiText(font, "Loading... 0%")
         {
-            Align = Align.S,
-            VSpace = 55,
+            RelX = 0.05f,
+            RelY = 0.85f,
+            RelWidth = 0.9f,
+            AlignH = UiAlign.Center,
+            AlignV = UiAlign.End,
             Scale = 1.5f,
-            RelWidth = 1,
-            RelHeight = 0.05f,
             Color = Color.LightGray,
         };
-        UiRoot.Add(_progress);
+        Root.Add(_progress);
     }
 
     public override void Update(

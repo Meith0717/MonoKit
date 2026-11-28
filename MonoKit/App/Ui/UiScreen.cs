@@ -12,32 +12,32 @@ using MonoKit.App.Screens;
 
 namespace MonoKit.App.Ui;
 
+/// <summary>
+///     Base class for screens with a retained-mode UI tree. Builds a <see cref="UiInput" /> snapshot
+///     each frame from MonoGame mouse/keyboard + <see cref="InputHandler.TypedCharacters" />, then
+///     updates and draws the <see cref="Root" /> container.
+/// </summary>
 public abstract class UiScreen(
     GameServiceContainer appServices,
     bool updateBelow = false,
     bool drawBelow = false
 ) : IScreen
 {
-    // Immediate mode: each sprite renders with the GraphicsDevice state at call time, so the
-    // per-container scissor rectangles (clipping) apply. Deferred would buffer all sprites and
-    // apply only the scissor rect set last (the viewport), silently breaking clipping.
+    // Immediate mode so per-container scissor rectangles (clipping) apply per draw call.
     private static readonly RasterizerState ScissorRasterizerState = new()
     {
         ScissorTestEnable = true,
     };
 
-    /// <summary>Root of the screen's UI tree.</summary>
-    // ReSharper disable once MemberCanBePrivate.Global
-    protected readonly UiContainer UiRoot = new()
+    private readonly GraphicsDevice _graphicsDevice = appServices.GetService<GraphicsDevice>();
+    private readonly UiInputTracker _inputTracker = new();
+
+    /// <summary>Root of the screen's UI tree. Fill it in <see cref="Initialize" />.</summary>
+    protected readonly UiContainer Root = new()
     {
-        Color = Color.Transparent,
         RelWidth = 1,
         RelHeight = 1,
-        FillScale = FillScale.FillIn,
-        Align = Align.Center,
     };
-
-    private readonly GraphicsDevice _graphicsDevice = appServices.GetService<GraphicsDevice>();
 
     public bool UpdateBelow => updateBelow;
     public bool DrawBelow => drawBelow;
@@ -45,33 +45,36 @@ public abstract class UiScreen(
     /// <summary>Called once on push; build the UI tree here.</summary>
     public abstract void Initialize();
 
-    /// <summary>Updates the UI tree. Override to add custom logic.</summary>
-    public virtual void Update(double elapsedMilliseconds, InputHandler inputHandler, float uiScale)
+    public virtual void Update(double elapsedMs, InputHandler inputHandler, float uiScale)
     {
-        UiRoot.Update(inputHandler, _graphicsDevice.Viewport.Bounds, uiScale);
+        var input = _inputTracker.Capture(inputHandler);
+
+        Root.Arrange(_graphicsDevice.Viewport.Bounds, uiScale);
+        Root.Update(input, elapsedMs);
     }
 
-    /// <summary>Draws the UI tree. Override to additionally draw 3D content via <paramref name="graphicsDevice" />.</summary>
     public virtual void Draw(SpriteBatch spriteBatch, GraphicsDevice graphicsDevice)
     {
-        // ScissorTestEnable lets containers clip children via GraphicsDevice.ScissorRectangle.
-        // Initialize the scissor rect to the full viewport so nothing is clipped by default.
         graphicsDevice.ScissorRectangle = graphicsDevice.Viewport.Bounds;
         spriteBatch.Begin(SpriteSortMode.Immediate, rasterizerState: ScissorRasterizerState);
-        UiRoot.Draw(spriteBatch, graphicsDevice);
+        Root.Draw(spriteBatch, graphicsDevice);
         spriteBatch.End();
     }
 
-    /// <summary>Reapplies the UI scale to the root element.</summary>
     public virtual void OnResolutionChanged(float uiScale)
     {
-        UiRoot.ApplyScale(_graphicsDevice.Viewport.Bounds, uiScale);
+        Root.Arrange(_graphicsDevice.Viewport.Bounds, uiScale);
     }
 
-    /// <summary>Disposes the UI tree. Override to release additional resources.</summary>
+    /// <summary>Arranges the root to the current viewport; call after building the tree in <see cref="Initialize" />.</summary>
+    protected void Relayout(float uiScale)
+    {
+        Root.Arrange(_graphicsDevice.Viewport.Bounds, uiScale);
+    }
+
     public virtual void Dispose()
     {
-        UiRoot.Dispose();
+        Root.Dispose();
         GC.SuppressFinalize(this);
     }
 }

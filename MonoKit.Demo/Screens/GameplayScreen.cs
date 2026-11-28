@@ -60,13 +60,19 @@ public class GameplayScreen(AppHost appHost, GameServiceContainer services)
         _fps = new UiText(font)
         {
             TextProvider = () => $"{appHost.FrameCounter.CurrentFramesPerSecond:F0} fps",
-            Align = Align.NW,
+            RelX = 0.01f,
+            RelY = 0.01f,
+            AlignH = UiAlign.Start,
+            AlignV = UiAlign.Start,
             Color = Color.White,
         };
         _score = new UiText(font)
         {
             TextProvider = () => $"Shots: {_shots}",
-            Align = Align.NE,
+            RelX = 0.99f,
+            RelY = 0.01f,
+            AlignH = UiAlign.End,
+            AlignV = UiAlign.Start,
             Color = Color.White,
         };
     }
@@ -174,8 +180,11 @@ public class GameplayScreen(AppHost appHost, GameServiceContainer services)
         // HUD in screen space.
         spriteBatch.Begin();
         var bounds = graphicsDevice.Viewport.Bounds;
-        _fps.Update(appHost.InputHandler, bounds, uiScale: 1f);
-        _score.Update(appHost.InputHandler, bounds, uiScale: 1f);
+        var input = UiInput.Capture(appHost.InputHandler);
+        _fps.Layout(bounds, 1f);
+        _score.Layout(bounds, 1f);
+        _fps.Update(input, 0);
+        _score.Update(input, 0);
         _fps.Draw(spriteBatch, graphicsDevice);
         _score.Draw(spriteBatch, graphicsDevice);
         spriteBatch.End();

@@ -1,4 +1,4 @@
-﻿// MonoKit - UiCheckBox.cs
+// MonoKit - UiCheckBox.cs
 // Copyright (c) 2026 Thierry Meiers
 // All rights reserved.
 // AI-assisted development using Mistral Vibe Code;
@@ -8,19 +8,19 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace MonoKit.App.Ui;
 
-public sealed class UiCheckBox : UiButton.Sprite
+/// <summary>Toggle button that swaps its texture based on <see cref="State" />.</summary>
+public sealed class UiCheckBox : UiButton
 {
-    private readonly Texture2D _falseButton;
-    private readonly Texture2D _trueButton;
+    private readonly Texture2D _trueTexture;
+    private readonly Texture2D _falseTexture;
     private bool _state;
 
-    /// <summary>Builds a checkbox that toggles its texture with the state.</summary>
-    public UiCheckBox(Texture2D trueButton, Texture2D falseButton)
-        : base(trueButton)
+    public UiCheckBox(Texture2D trueTexture, Texture2D falseTexture)
+        : base(trueTexture)
     {
-        OnClickAction += () => State = !State;
-        _trueButton = trueButton;
-        _falseButton = falseButton;
+        _trueTexture = trueTexture;
+        _falseTexture = falseTexture;
+        Clicked += _ => State = !State;
     }
 
     public bool State
@@ -29,7 +29,7 @@ public sealed class UiCheckBox : UiButton.Sprite
         set
         {
             _state = value;
-            Texture2D = value ? _trueButton : _falseButton;
+            Texture = value ? _trueTexture : _falseTexture;
         }
     }
 }

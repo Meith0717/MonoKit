@@ -1,4 +1,4 @@
-﻿// MonoKit - UiSprite.cs
+// MonoKit - UiSprite.cs
 // Copyright (c) 2026 Thierry Meiers
 // All rights reserved.
 // AI-assisted development using Mistral Vibe Code;
@@ -6,40 +6,33 @@
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using MonoKit.App.Input;
 
 namespace MonoKit.App.Ui;
 
 /// <summary>Image element sized from its texture.</summary>
-public class UiSprite(Texture2D texture2D, float scale = 1, Color color = default) : UiElement
+public class UiSprite : UiElement
 {
-    public Color Color = color;
-    public float Scale = scale;
-
-    public Texture2D Texture2D { get; set; } = texture2D;
-
-    /// <summary>Sizes the element to the scaled texture dimensions.</summary>
-    protected override void MeasureSize()
+    public UiSprite(Texture2D? texture, float scale = 1f)
     {
-        if (Texture2D == null)
-        {
-            IntrinsicWidth = 1;
-            IntrinsicHeight = 1;
-            return;
-        }
-
-        IntrinsicWidth = (int)float.Floor(Texture2D.Width * Scale);
-        IntrinsicHeight = (int)float.Floor(Texture2D.Height * Scale);
+        Texture = texture;
+        Scale = scale;
     }
 
-    /// <summary>Hook: sprites need no per-frame input handling.</summary>
-    protected override void Updater(InputHandler inputHandler) { }
+    /// <summary>May be null (e.g. a button that only shows a background color); draws nothing then.</summary>
+    public Texture2D? Texture { get; set; }
+    public float Scale { get; set; }
+    public Color Color { get; set; } = Color.White;
 
-    /// <summary>Draws the texture into the element bounds.</summary>
-    protected override void Drawer(SpriteBatch spriteBatch, GraphicsDevice graphicsDevice)
+    protected internal override void Measure()
     {
-        if (Texture2D == null)
-            return;
-        spriteBatch.Draw(Texture2D, Bounds, Color);
+        DesiredSize = Texture is null
+            ? new Vector2(1, 1)
+            : new Vector2(Texture.Width * Scale, Texture.Height * Scale);
+    }
+
+    protected override void OnDraw(SpriteBatch spriteBatch, GraphicsDevice graphicsDevice)
+    {
+        if (Texture is not null)
+            spriteBatch.Draw(Texture, Bounds, Color);
     }
 }

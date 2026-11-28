@@ -25,7 +25,7 @@ public class PauseMenuScreen(AppHost appHost, GameServiceContainer services)
         var buttonTex = appHost.ContentProvider.Get<Texture2D>("ui_button");
 
         // Dim the frozen game behind the overlay.
-        UiRoot.Color = new Color(10, 10, 18, 140);
+        Root.BackgroundColor = new Color(10, 10, 18, 140);
 
         var menu = new UiVBox
         {
@@ -35,12 +35,13 @@ public class PauseMenuScreen(AppHost appHost, GameServiceContainer services)
             RelHeight = 0.4f,
             Gap = 0.12f,
         };
-        UiRoot.Add(menu);
+        Root.Add(menu);
 
         menu.Add(
             new UiText(font, "Paused")
             {
-                Align = Align.Center,
+                AlignH = UiAlign.Center,
+                AlignV = UiAlign.Center,
                 Scale = 1.5f,
                 Color = Color.White,
             }
@@ -64,7 +65,6 @@ public class PauseMenuScreen(AppHost appHost, GameServiceContainer services)
 
     private void QuitToMenu()
     {
-        // Pop the pause overlay and the gameplay screen; lands back on the main menu.
         appHost.ScreenManager.PopScreen();
         appHost.ScreenManager.PopScreen();
     }

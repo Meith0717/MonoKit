@@ -22,15 +22,15 @@ public class MainMenuScreen(AppHost appHost, GameServiceContainer services) : Ui
         var bg = appHost.ContentProvider.Get<Texture2D>("space_bg");
         var buttonTex = appHost.ContentProvider.Get<Texture2D>("ui_button");
 
-        UiRoot.AttachTexture(bg);
-        UiRoot.FillScale = FillScale.Fit;
+        Root.BackgroundTexture = bg;
 
-        UiRoot.Add(
+        Root.Add(
             new UiText(font, "MonoKit Demo")
             {
-                Align = Align.NW,
-                HSpace = 50,
-                VSpace = 50,
+                RelX = 0.02f,
+                RelY = 0.03f,
+                AlignH = UiAlign.Start,
+                AlignV = UiAlign.Start,
                 Scale = 2,
                 Color = Color.White,
             }
@@ -38,13 +38,14 @@ public class MainMenuScreen(AppHost appHost, GameServiceContainer services) : Ui
 
         var menu = new UiVBox
         {
-            Align = Align.W,
-            HSpace = 50,
+            RelX = 0.05f,
+            RelY = 0.5f,
             RelWidth = 0.3f,
             RelHeight = 0.45f,
+            AlignV = UiAlign.Center,
             Gap = 0.15f,
         };
-        UiRoot.Add(menu);
+        Root.Add(menu);
 
         menu.Add(MakeButton(appHost, font, buttonTex, "Play", OpenGameplay));
         menu.Add(MakeButton(appHost, font, buttonTex, "UI Playground", OpenPlayground));
@@ -59,11 +60,14 @@ public class MainMenuScreen(AppHost appHost, GameServiceContainer services) : Ui
         );
         menu.Add(MakeButton(appHost, font, buttonTex, "Quit", () => appHost.ScreenManager.Exit()));
 
-        UiRoot.Add(
+        Root.Add(
             new UiText(font)
             {
                 TextProvider = () => $"{appHost.FrameCounter.CurrentFramesPerSecond:F0} fps",
-                Align = Align.NW,
+                RelX = 0.01f,
+                RelY = 0.01f,
+                AlignH = UiAlign.Start,
+                AlignV = UiAlign.Start,
                 Color = Color.LightGray,
             }
         );
@@ -73,7 +77,6 @@ public class MainMenuScreen(AppHost appHost, GameServiceContainer services) : Ui
 
     private void OpenGameplay()
     {
-        // The gameplay screen has no music of its own yet; stop the menu track when entering.
         appHost.AudioService.Music.Stop();
         appHost.ScreenManager.AddScreen(new GameplayScreen(appHost, services));
     }
@@ -83,22 +86,25 @@ public class MainMenuScreen(AppHost appHost, GameServiceContainer services) : Ui
         appHost.ScreenManager.AddScreen(new UiPlaygroundScreen(appHost, services));
     }
 
-    /// <summary>Sprite button with a centered label and click/hover sounds.</summary>
-    internal static UiButton.Sprite MakeButton(
+    /// <summary>Texture button with a centered label and click/hover sounds.</summary>
+    internal static UiButton MakeButton(
         AppHost appHost,
         SpriteFont font,
         Texture2D texture,
         string label,
         Action onClick
-    ) =>
-        new(texture)
+    )
+    {
+        var button = new UiButton(texture, font, label)
         {
-            UiText = new UiText(font, label) { Align = Align.Center, Color = Color.Black },
-            OnClickAction = () =>
-            {
-                DemoAudio.PlayUi(appHost, "click");
-                onClick();
-            },
-            OnHoverAction = () => DemoAudio.PlayUi(appHost, "hover"),
+            LabelColor = Color.Black,
         };
+        button.Clicked += _ =>
+        {
+            DemoAudio.PlayUi(appHost, "click");
+            onClick();
+        };
+        button.Hovered += _ => DemoAudio.PlayUi(appHost, "hover");
+        return button;
+    }
 }

@@ -42,7 +42,7 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
         var arrowScale = DemoTextures.ScaleFor(arrowL, 36f);
         var toggleScale = DemoTextures.ScaleFor(toggleTrue, 30f);
 
-        UiRoot.Color = new Color(16, 16, 24);
+        Root.BackgroundColor = new Color(16, 16, 24);
 
         var panel = new UiVBox
         {
@@ -52,42 +52,38 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
             RelHeight = 0.86f,
             Gap = 0.05f,
         };
-        UiRoot.Add(panel);
+        Root.Add(panel);
 
         panel.Add(
             new UiText(font, "Settings")
             {
-                Align = Align.Center,
+                AlignH = UiAlign.Center,
+                AlignV = UiAlign.Center,
                 Scale = 1.6f,
                 Color = Color.White,
             }
         );
 
-        _mode = new UiVariableSelector<WindowMode>(
-            arrowL,
-            arrowR,
-            font,
-            Enum.GetValues<WindowMode>()
-        )
+        _mode = new UiVariableSelector<WindowMode>(arrowL, arrowR, font, Enum.GetValues<WindowMode>())
         {
-            TextColor = Color.White,
-            ButtonScale = arrowScale,
+            LabelColor = Color.White,
+            ArrowScale = arrowScale,
         };
         _msaa = new UiVariableSelector<int>(arrowL, arrowR, font, caps.MultiSampleCounts)
         {
-            TextColor = Color.White,
-            ButtonScale = arrowScale,
+            LabelColor = Color.White,
+            ArrowScale = arrowScale,
         };
-        _rate = new UiVariableSelector<int>(arrowL, arrowR, font, [0, 60, 120, 144, 240]) // 0 = uncapped
+        _rate = new UiVariableSelector<int>(arrowL, arrowR, font, [0, 60, 120, 144, 240])
         {
-            TextColor = Color.White,
-            ButtonScale = arrowScale,
+            LabelColor = Color.White,
+            ArrowScale = arrowScale,
         };
         _vsync = new UiCheckBox(toggleTrue, toggleFalse)
         {
-            Scale = toggleScale,
+            TextureScale = toggleScale,
             State = true,
-            Align = Align.CenterV,
+            AlignV = UiAlign.Center,
         };
         var vsyncBox = new UiHBox();
         vsyncBox.Add(_vsync);
@@ -100,8 +96,7 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
         _musicVolume = new UiSlider(interactive: true)
         {
             RelWidth = 0.35f,
-            RelHeight = 1,
-            Color = Color.MonoGameOrange,
+            FillColor = Color.MonoGameOrange,
         };
         _musicVolume.Value = appHost.AudioService.Music.Volume;
         panel.Add(Row(font, "Music", _musicVolume));
@@ -109,13 +104,12 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
         _sfxVolume = new UiSlider(interactive: true)
         {
             RelWidth = 0.35f,
-            RelHeight = 1,
-            Color = Color.MonoGameOrange,
+            FillColor = Color.MonoGameOrange,
         };
         _sfxVolume.Value = 0.9f;
         panel.Add(Row(font, "Sound fx", _sfxVolume));
 
-        var buttons = new UiHBox { Gap = 0.3f, RelHeight = 1 };
+        var buttons = new UiHBox { Gap = 0.3f };
         buttons.Add(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Apply", Apply));
         buttons.Add(
             MainMenuScreen.MakeButton(
@@ -126,12 +120,11 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
                 () => appHost.ScreenManager.PopScreen()
             )
         );
-        panel.Add(Row(font, "", buttons, rowHeight: 0.12f));
+        panel.Add(Row(font, "", buttons, weight: 1.5f));
     }
 
     public override void Update(double elapsedMs, InputHandler inputHandler, float uiScale)
     {
-        // Volumes apply live while sliding (0..1).
         appHost.AudioService.Music.Volume = _musicVolume.Value;
         DemoAudio.SetSfxVolume(appHost, _sfxVolume.Value);
         base.Update(elapsedMs, inputHandler, uiScale);
@@ -143,21 +136,16 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
         );
 
     /// <summary>Row with a west-aligned label on the left and a control filling the right side.</summary>
-    private static UiHBox Row(
-        SpriteFont font,
-        string label,
-        UiElement control,
-        float rowHeight = 0.09f
-    )
+    private static UiHBox Row(SpriteFont font, string label, UiElement control, float weight = 1f)
     {
-        var row = new UiHBox { Gap = 0.05f, RelHeight = rowHeight };
+        var row = new UiHBox { Gap = 0.05f, LayoutWeight = weight };
         if (!string.IsNullOrEmpty(label))
             row.Add(
                 new UiText(font, label)
                 {
                     Color = Color.White,
-                    Align = Align.W,
-                    RelWidth = 0.2f,
+                    AlignH = UiAlign.Start,
+                    LayoutWeight = 0.3f,
                 }
             );
         row.Add(control);

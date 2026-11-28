@@ -33,14 +33,11 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         var arrowScale = DemoTextures.ScaleFor(arrowL, 36f);
         var toggleScale = DemoTextures.ScaleFor(toggleTrue, 30f);
 
-        UiRoot.Color = new Color(18, 18, 26);
+        Root.BackgroundColor = new Color(18, 18, 26);
 
-        UiRoot.Add(
+        Root.Add(
             MainMenuScreen.MakeButton(
-                appHost,
-                font,
-                buttonTex,
-                "Back",
+                appHost, font, buttonTex, "Back",
                 () => appHost.ScreenManager.PopScreen()
             )
         );
@@ -54,12 +51,12 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
             RelHeight = 0.9f,
             Gap = 0.06f,
         };
-        UiRoot.Add(panel);
+        Root.Add(panel);
 
         panel.Add(
             new UiText(font, "UI Playground")
             {
-                Align = Align.Center,
+                AlignH = UiAlign.Center,
                 Scale = 1.6f,
                 Color = Color.White,
             }
@@ -68,7 +65,7 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         var nameEntry = new UiTextEntry(font)
         {
             Placeholder = "Your name...",
-            Color = Color.White,
+            TextColor = Color.White,
             Padding = 8,
             Width = 300,
         };
@@ -76,7 +73,7 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         {
             Placeholder = "Password...",
             IsPassword = true,
-            Color = Color.White,
+            TextColor = Color.White,
             Width = 300,
         };
         panel.Add(Row(font, "Name", nameEntry));
@@ -85,7 +82,7 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         panel.Add(
             new UiText(font, "Hello!")
             {
-                Align = Align.Center,
+                AlignH = UiAlign.Center,
                 Color = Color.MonoGameOrange,
                 TextProvider = () =>
                     string.IsNullOrEmpty(nameEntry.Text) ? "Hello!" : $"Hello, {nameEntry.Text}!",
@@ -94,9 +91,8 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
 
         var volume = new UiSlider(interactive: true)
         {
-            RelWidth = 0.4f,
-            RelHeight = 1, // fill the row's height; ratio > 1 => horizontal
-            Color = Color.MonoGameOrange,
+            LayoutWeight = 1,
+            FillColor = Color.MonoGameOrange,
             BgColor = new Color(10, 10, 10),
         };
         volume.Value = 0.5f;
@@ -104,54 +100,57 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
 
         var vertical = new UiSlider(interactive: true)
         {
-            RelWidth = 0.02f,
-            RelHeight = 1,
-            Color = Color.CornflowerBlue,
+            FillColor = Color.CornflowerBlue,
             BgColor = new Color(10, 10, 10),
         };
-        panel.Add(Row(font, "Vertical", vertical, rowHeight: 0.14f));
+        panel.Add(Row(font, "Vertical", vertical, weight: 2f));
 
-        var vsync = new UiCheckBox(toggleTrue, toggleFalse) { Scale = toggleScale };
-        var showFps = new UiCheckBox(toggleTrue, toggleFalse) { Scale = toggleScale };
+        var vsync = new UiCheckBox(toggleTrue, toggleFalse) { TextureScale = toggleScale };
+        var showFps = new UiCheckBox(toggleTrue, toggleFalse) { TextureScale = toggleScale };
         showFps.State = true;
-        var boxes = new UiHBox { Gap = 0.35f, RelHeight = 1 };
-        boxes.Add(new UiText(font, "VSync") { Color = Color.White, Align = Align.CenterV });
+        var boxes = new UiHBox { Gap = 0.35f };
+        boxes.Add(new UiText(font, "VSync") { Color = Color.White, AlignV = UiAlign.Center });
         boxes.Add(vsync);
-        boxes.Add(new UiText(font, "Show FPS") { Color = Color.White, Align = Align.CenterV });
+        boxes.Add(new UiText(font, "Show FPS") { Color = Color.White, AlignV = UiAlign.Center });
         boxes.Add(showFps);
         panel.Add(Row(font, "Boxes", boxes));
 
         var difficulty = new UiVariableSelector<string>(arrowL, arrowR, font, DifficultyOptions)
         {
-            TextColor = Color.White,
-            ButtonScale = arrowScale,
+            LabelColor = Color.White,
+            ArrowScale = arrowScale,
         };
         panel.Add(Row(font, "Difficulty", difficulty));
 
         var numbers = new UiVariableSelector<int>(arrowL, arrowR, font, [1, 2, 3, 4, 5])
         {
-            TextColor = Color.White,
-            ButtonScale = arrowScale,
+            LabelColor = Color.White,
+            ArrowScale = arrowScale,
         };
         panel.Add(Row(font, "Number", numbers));
 
-        var buttons = new UiHBox { Gap = 0.25f, RelHeight = 1 };
+        var theme = new UiDropdown<string>(null, font, ["Dark", "Light", "Retro", "Neon"])
+        {
+            LabelColor = Color.White,
+            BackgroundColor = new Color(50, 50, 60),
+        };
+        theme.ValueChanged += v => DemoAudio.PlayUi(appHost, "confirm");
+        panel.Add(Row(font, "Theme", theme));
+
+        var buttons = new UiHBox { Gap = 0.25f };
         buttons.Add(
             MainMenuScreen.MakeButton(
-                appHost,
-                font,
-                buttonTex,
-                "Click me",
+                appHost, font, buttonTex, "Click me",
                 () => DemoAudio.PlayUi(appHost, "confirm")
             )
         );
         var disabled = MainMenuScreen.MakeButton(appHost, font, buttonTex, "Disabled", () => { });
-        disabled.Disable = true;
+        disabled.Enabled = false;
         buttons.Add(disabled);
         panel.Add(Row(font, "Buttons", buttons));
 
         // ------- Right column: tab view -------
-        var tabs = new UiTabView<UiButton.Sprite>(new Color(30, 30, 38))
+        var tabs = new UiTabView(new Color(30, 30, 38))
         {
             RelX = 0.58f,
             RelY = 0.05f,
@@ -159,28 +158,21 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
             RelHeight = 0.55f,
             ActiveTabColor = Color.MonoGameOrange,
         };
-        var tabA = new UiContainer { Color = new Color(38, 38, 50) };
-        var tabB = new UiContainer { Color = new Color(38, 38, 50) };
-        // A scrollable composition: the tab frame itself is a UiScrollArea.
-        var tabC = new UiScrollArea { Color = new Color(38, 38, 50) };
-        tabs.Add(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Entries", () => { }), tabA);
-        tabs.Add(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Buttons", () => { }), tabB);
-        tabs.Add(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Scroll", () => { }), tabC);
+        var tabA = new UiContainer { BackgroundColor = new Color(38, 38, 50) };
+        var tabB = new UiContainer { BackgroundColor = new Color(38, 38, 50) };
+        var tabC = new UiScrollArea { BackgroundColor = new Color(38, 38, 50) };
+        tabs.AddTab(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Entries", () => { }), tabA);
+        tabs.AddTab(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Buttons", () => { }), tabB);
+        tabs.AddTab(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Scroll", () => { }), tabC);
         tabs.Initialize(TabAxis.X, 0.16f);
-        UiRoot.Add(tabs);
+        Root.Add(tabs);
 
         // Tab A: a live mirror of the name field plus a selector.
-        var tabARow1 = new UiVBox
-        {
-            Gap = 0.2f,
-            RelWidth = 1,
-            RelHeight = 1,
-            Color = Color.Transparent,
-        };
+        var tabARow1 = new UiVBox { Gap = 0.2f };
         tabARow1.Add(
             new UiText(font, "Name is")
             {
-                Align = Align.Center,
+                AlignH = UiAlign.Center,
                 Color = Color.White,
                 TextProvider = () => string.IsNullOrEmpty(nameEntry.Text) ? "..." : nameEntry.Text,
             }
@@ -188,90 +180,82 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         tabARow1.Add(
             new UiVariableSelector<string>(arrowL, arrowR, font, DifficultyOptions)
             {
-                TextColor = Color.White,
-                ButtonScale = arrowScale,
-                Align = Align.Center,
-                RelWidth = 0.6f,
-                RelHeight = 0.3f,
+                LabelColor = Color.White,
+                ArrowScale = arrowScale,
+                AlignH = UiAlign.Center,
             }
         );
         tabA.Add(tabARow1);
 
         // Tab B: nested buttons.
-        var tabBRow = new UiVBox
-        {
-            Gap = 0.15f,
-            RelWidth = 1,
-            RelHeight = 1,
-            Color = Color.Transparent,
-        };
+        var tabBRow = new UiVBox { Gap = 0.15f };
         tabBRow.Add(
-            MainMenuScreen.MakeButton(
-                appHost,
-                font,
-                buttonTex,
-                "Confirm",
-                () => DemoAudio.PlayUi(appHost, "confirm")
-            )
+            MainMenuScreen.MakeButton(appHost, font, buttonTex, "Confirm", () => DemoAudio.PlayUi(appHost, "confirm"))
         );
         tabBRow.Add(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Reset", () => { }));
         tabB.Add(tabBRow);
 
-        // Tab C: a settings-style tab with wheel-scrollable rows in the clipped frame.
+        // Tab C: wheel-scrollable rows in the clipped frame.
         var tabCRows = new UiVBox
         {
             Gap = 0.06f,
-            RelWidth = 1,
-            HSpace = 10,
-            VSpace = 4,
             Height = 24 * 40,
         };
         for (var i = 1; i <= 24; i++)
-            tabCRows.Add(
-                new UiText(font, $"Scrollable tab row {i:00}") { Color = Color.White, RelWidth = 1 }
-            );
+            tabCRows.Add(new UiText(font, $"Scrollable tab row {i:00}") { Color = Color.White });
         tabC.Add(tabCRows);
 
-        // ------- Draggable, scrollable window demonstrating edge-accurate clipping -------
-        var window = new UiWindow(font, "Scroll & Clip")
+        // ------- Draggable, scrollable panel demonstrating edge-accurate clipping -------
+        // Pattern: container with a title bar (drag handle) + scrollable content.
+        var window = new UiContainer
         {
             X = 760,
             Y = 450,
             Width = 420,
             Height = 240,
+            BackgroundColor = new Color(28, 28, 36),
+            Draggable = true,
+            // Restrict dragging to the title bar area (unscaled coords).
+            DragHandle = new Rectangle(0, 0, 420, (int)(240 * 0.12f)),
         };
+        var titleBar = new UiContainer
+        {
+            RelHeight = 0.12f,
+            BackgroundColor = new Color(40, 40, 40, 220),
+        };
+        titleBar.Add(
+            new UiText(font, "Scroll & Clip")
+            {
+                AlignH = UiAlign.Start,
+                AlignV = UiAlign.Center,
+                Color = Color.White,
+            }
+        );
+        var content = new UiScrollArea { RelY = 0.12f, RelHeight = 0.88f };
+        window.Add(titleBar);
+        window.Add(content);
+
         var rows = new UiVBox
         {
             Gap = 0.06f,
-            RelWidth = 1,
-            HSpace = 10,
-            VSpace = 4,
             Height = 24 * 40,
         };
         for (var i = 1; i <= 24; i++)
-            rows.Add(
-                new UiText(font, $"Scrollable row {i:00}") { Color = Color.White, RelWidth = 1 }
-            );
-        window.AddContent(rows);
-        UiRoot.Add(window);
+            rows.Add(new UiText(font, $"Scrollable row {i:00}") { Color = Color.White });
+        content.Add(rows);
+        Root.Add(window);
     }
 
-    /// <summary>Row with a west-aligned label on the left and a control filling the right side.</summary>
-    private static UiHBox Row(
-        SpriteFont font,
-        string label,
-        UiElement control,
-        float rowHeight = 0.08f
-    )
+    /// <summary>Row with a label on the left and a control filling the right side.</summary>
+    private static UiHBox Row(SpriteFont font, string label, UiElement control, float weight = 1f)
     {
-        var row = new UiHBox { Gap = 0.05f, RelHeight = rowHeight };
+        var row = new UiHBox { Gap = 0.05f, LayoutWeight = weight };
         row.Add(
             new UiText(font, label)
             {
                 Color = Color.White,
-                Align = Align.W,
-                RelWidth = 0.15f,
-                RelHeight = 1,
+                AlignH = UiAlign.Start,
+                LayoutWeight = 0.25f,
             }
         );
         row.Add(control);
