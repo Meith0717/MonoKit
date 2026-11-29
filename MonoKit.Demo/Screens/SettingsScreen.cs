@@ -44,7 +44,7 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
 
         Root.BackgroundColor = new Color(16, 16, 24);
 
-        var panel = new UiVBox
+        var panel = new UiBox(UiOrientation.Vertical)
         {
             RelX = 0.28f,
             RelY = 0.07f,
@@ -64,7 +64,12 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
             }
         );
 
-        _mode = new UiVariableSelector<WindowMode>(arrowL, arrowR, font, Enum.GetValues<WindowMode>())
+        _mode = new UiVariableSelector<WindowMode>(
+            arrowL,
+            arrowR,
+            font,
+            Enum.GetValues<WindowMode>()
+        )
         {
             LabelColor = Color.White,
             ArrowScale = arrowScale,
@@ -85,7 +90,7 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
             State = true,
             AlignV = UiAlign.Center,
         };
-        var vsyncBox = new UiHBox();
+        var vsyncBox = new UiBox(UiOrientation.Horizontal);
         vsyncBox.Add(_vsync);
 
         panel.Add(Row(font, "Window mode", _mode));
@@ -109,7 +114,7 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
         _sfxVolume.Value = 0.9f;
         panel.Add(Row(font, "Sound fx", _sfxVolume));
 
-        var buttons = new UiHBox { Gap = 0.3f };
+        var buttons = new UiBox(UiOrientation.Horizontal) { Gap = 0.3f };
         buttons.Add(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Apply", Apply));
         buttons.Add(
             MainMenuScreen.MakeButton(
@@ -136,9 +141,9 @@ public class SettingsScreen(AppHost appHost, GameServiceContainer services) : Ui
         );
 
     /// <summary>Row with a west-aligned label on the left and a control filling the right side.</summary>
-    private static UiHBox Row(SpriteFont font, string label, UiElement control, float weight = 1f)
+    private static UiBox Row(SpriteFont font, string label, UiElement control, float weight = 1f)
     {
-        var row = new UiHBox { Gap = 0.05f, LayoutWeight = weight };
+        var row = new UiBox(UiOrientation.Horizontal) { Gap = 0.05f, LayoutWeight = weight };
         if (!string.IsNullOrEmpty(label))
             row.Add(
                 new UiText(font, label)

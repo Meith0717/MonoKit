@@ -23,7 +23,7 @@ namespace MonoKit.App.Ui;
 public sealed class UiDropdown<T> : UiItemSelector<T>
 {
     private readonly UiButton _header;
-    private readonly UiVBox _popup;
+    private readonly UiBox _popup;
     private readonly SpriteFont _font;
 
     public UiDropdown(Texture2D? arrow, SpriteFont font, T[] items)
@@ -40,7 +40,7 @@ public sealed class UiDropdown<T> : UiItemSelector<T>
         _header.Clicked += _ => IsOpen = !IsOpen;
         Add(_header);
 
-        _popup = new UiVBox
+        _popup = new UiBox(UiOrientation.Vertical)
         {
             BackgroundColor = new Color(30, 30, 40),
             ClipChildren = true,
@@ -92,12 +92,9 @@ public sealed class UiDropdown<T> : UiItemSelector<T>
         var popupHeight = Options.Count * optionHeight;
         var screen = ScreenBounds;
         var fitsBelow = Bounds.Bottom + popupHeight <= screen.Bottom;
-        var popupY = fitsBelow
-            ? Bounds.Bottom
-            : Math.Max(screen.Y, Bounds.Y - popupHeight);
+        var popupY = fitsBelow ? Bounds.Bottom : Math.Max(screen.Y, Bounds.Y - popupHeight);
 
-        _popup.ArrangeInSlot(
-            new Rectangle(Bounds.X, popupY, Bounds.Width, popupHeight), UiScale);
+        _popup.ArrangeInSlot(new Rectangle(Bounds.X, popupY, Bounds.Width, popupHeight), UiScale);
     }
 
     protected override void OnUpdate(UiInput input, double dt)
@@ -105,9 +102,12 @@ public sealed class UiDropdown<T> : UiItemSelector<T>
         base.OnUpdate(input, dt);
 
         // Click outside both the header and the popup closes it.
-        if (_popup.Visible && input.LeftPressed
+        if (
+            _popup.Visible
+            && input.LeftPressed
             && !Bounds.Contains(input.MousePosition)
-            && !_popup.Bounds.Contains(input.MousePosition))
+            && !_popup.Bounds.Contains(input.MousePosition)
+        )
             IsOpen = false;
     }
 

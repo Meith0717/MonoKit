@@ -27,7 +27,7 @@ public class PauseMenuScreen(AppHost appHost, GameServiceContainer services)
         // Dim the frozen game behind the overlay.
         Root.BackgroundColor = new Color(10, 10, 18, 140);
 
-        var menu = new UiVBox
+        var menu = new UiBox(UiOrientation.Vertical)
         {
             RelX = 0.35f,
             RelY = 0.3f,
@@ -47,7 +47,13 @@ public class PauseMenuScreen(AppHost appHost, GameServiceContainer services)
             }
         );
         menu.Add(
-            MainMenuScreen.MakeButton(appHost, font, buttonTex, "Resume", () => appHost.ScreenManager.PopScreen())
+            MainMenuScreen.MakeButton(
+                appHost,
+                font,
+                buttonTex,
+                "Resume",
+                () => appHost.ScreenManager.PopScreen()
+            )
         );
         menu.Add(
             MainMenuScreen.MakeButton(
@@ -58,9 +64,7 @@ public class PauseMenuScreen(AppHost appHost, GameServiceContainer services)
                 () => appHost.ScreenManager.AddScreen(new SettingsScreen(appHost, services))
             )
         );
-        menu.Add(
-            MainMenuScreen.MakeButton(appHost, font, buttonTex, "Quit to menu", QuitToMenu)
-        );
+        menu.Add(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Quit to menu", QuitToMenu));
     }
 
     private void QuitToMenu()

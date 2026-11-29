@@ -36,7 +36,7 @@ public class MainMenuScreen(AppHost appHost, GameServiceContainer services) : Ui
             }
         );
 
-        var menu = new UiVBox
+        var menu = new UiBox(UiOrientation.Vertical)
         {
             RelX = 0.05f,
             RelY = 0.5f,
@@ -95,10 +95,7 @@ public class MainMenuScreen(AppHost appHost, GameServiceContainer services) : Ui
         Action onClick
     )
     {
-        var button = new UiButton(texture, font, label)
-        {
-            LabelColor = Color.Black,
-        };
+        var button = new UiButton(texture, font, label) { LabelColor = Color.Black };
         button.Clicked += _ =>
         {
             DemoAudio.PlayUi(appHost, "click");

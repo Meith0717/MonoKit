@@ -8,7 +8,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using MonoGame.Extended;
+using MonoKit.App.Rendering;
 
 namespace MonoKit.App.Ui;
 
@@ -61,7 +61,7 @@ public abstract class UiElement : IDisposable
     public UiAlign? AlignV { get; set; }
 
     /// <summary>
-    ///     Relative weight used by box containers (UiHBox/UiVBox) to distribute space.
+    ///     Relative weight used by box containers (UiBox) to distribute space.
     ///     Default 1 = equal share. Set 0.3 for a narrow label next to a control with weight 1.
     /// </summary>
     public float LayoutWeight { get; set; } = 1f;

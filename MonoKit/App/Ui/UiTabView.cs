@@ -17,12 +17,12 @@ public enum TabAxis : byte
 }
 
 /// <summary>
-///     Tabbed view: a button bar (UiHBox) on one side and a content area showing the active tab's
+///     Tabbed view: a button bar (UiBox) on one side and a content area showing the active tab's
 ///     container. Clicking a tab button switches the visible frame.
 /// </summary>
 public sealed class UiTabView : UiContainer
 {
-    private readonly UiHBox _buttonBar = new();
+    private readonly UiBox _buttonBar = new(UiOrientation.Horizontal);
     private readonly UiContainer _contentFrame = new() { ClipChildren = true };
     private readonly List<(UiButton Button, UiContainer Frame)> _tabs = [];
     private int _activeIndex = -1;

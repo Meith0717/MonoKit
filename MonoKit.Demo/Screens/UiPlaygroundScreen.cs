@@ -37,13 +37,16 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
 
         Root.Add(
             MainMenuScreen.MakeButton(
-                appHost, font, buttonTex, "Back",
+                appHost,
+                font,
+                buttonTex,
+                "Back",
                 () => appHost.ScreenManager.PopScreen()
             )
         );
 
         // ------- Left column: the widget rows -------
-        var panel = new UiVBox
+        var panel = new UiBox(UiOrientation.Vertical)
         {
             RelX = 0.04f,
             RelY = 0.05f,
@@ -108,7 +111,7 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         var vsync = new UiCheckBox(toggleTrue, toggleFalse) { TextureScale = toggleScale };
         var showFps = new UiCheckBox(toggleTrue, toggleFalse) { TextureScale = toggleScale };
         showFps.State = true;
-        var boxes = new UiHBox { Gap = 0.35f };
+        var boxes = new UiBox(UiOrientation.Horizontal) { Gap = 0.35f };
         boxes.Add(new UiText(font, "VSync") { Color = Color.White, AlignV = UiAlign.Center });
         boxes.Add(vsync);
         boxes.Add(new UiText(font, "Show FPS") { Color = Color.White, AlignV = UiAlign.Center });
@@ -137,10 +140,13 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         theme.ValueChanged += v => DemoAudio.PlayUi(appHost, "confirm");
         panel.Add(Row(font, "Theme", theme));
 
-        var buttons = new UiHBox { Gap = 0.25f };
+        var buttons = new UiBox(UiOrientation.Horizontal) { Gap = 0.25f };
         buttons.Add(
             MainMenuScreen.MakeButton(
-                appHost, font, buttonTex, "Click me",
+                appHost,
+                font,
+                buttonTex,
+                "Click me",
                 () => DemoAudio.PlayUi(appHost, "confirm")
             )
         );
@@ -161,14 +167,20 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         var tabA = new UiContainer { BackgroundColor = new Color(38, 38, 50) };
         var tabB = new UiContainer { BackgroundColor = new Color(38, 38, 50) };
         var tabC = new UiScrollArea { BackgroundColor = new Color(38, 38, 50) };
-        tabs.AddTab(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Entries", () => { }), tabA);
-        tabs.AddTab(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Buttons", () => { }), tabB);
+        tabs.AddTab(
+            MainMenuScreen.MakeButton(appHost, font, buttonTex, "Entries", () => { }),
+            tabA
+        );
+        tabs.AddTab(
+            MainMenuScreen.MakeButton(appHost, font, buttonTex, "Buttons", () => { }),
+            tabB
+        );
         tabs.AddTab(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Scroll", () => { }), tabC);
         tabs.Initialize(TabAxis.X, 0.16f);
         Root.Add(tabs);
 
         // Tab A: a live mirror of the name field plus a selector.
-        var tabARow1 = new UiVBox { Gap = 0.2f };
+        var tabARow1 = new UiBox(UiOrientation.Vertical) { Gap = 0.2f };
         tabARow1.Add(
             new UiText(font, "Name is")
             {
@@ -188,19 +200,21 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         tabA.Add(tabARow1);
 
         // Tab B: nested buttons.
-        var tabBRow = new UiVBox { Gap = 0.15f };
+        var tabBRow = new UiBox(UiOrientation.Vertical) { Gap = 0.15f };
         tabBRow.Add(
-            MainMenuScreen.MakeButton(appHost, font, buttonTex, "Confirm", () => DemoAudio.PlayUi(appHost, "confirm"))
+            MainMenuScreen.MakeButton(
+                appHost,
+                font,
+                buttonTex,
+                "Confirm",
+                () => DemoAudio.PlayUi(appHost, "confirm")
+            )
         );
         tabBRow.Add(MainMenuScreen.MakeButton(appHost, font, buttonTex, "Reset", () => { }));
         tabB.Add(tabBRow);
 
         // Tab C: wheel-scrollable rows in the clipped frame.
-        var tabCRows = new UiVBox
-        {
-            Gap = 0.06f,
-            Height = 24 * 40,
-        };
+        var tabCRows = new UiBox(UiOrientation.Vertical) { Gap = 0.06f, Height = 24 * 40 };
         for (var i = 1; i <= 24; i++)
             tabCRows.Add(new UiText(font, $"Scrollable tab row {i:00}") { Color = Color.White });
         tabC.Add(tabCRows);
@@ -235,11 +249,7 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         window.Add(titleBar);
         window.Add(content);
 
-        var rows = new UiVBox
-        {
-            Gap = 0.06f,
-            Height = 24 * 40,
-        };
+        var rows = new UiBox(UiOrientation.Vertical) { Gap = 0.06f, Height = 24 * 40 };
         for (var i = 1; i <= 24; i++)
             rows.Add(new UiText(font, $"Scrollable row {i:00}") { Color = Color.White });
         content.Add(rows);
@@ -247,9 +257,9 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
     }
 
     /// <summary>Row with a label on the left and a control filling the right side.</summary>
-    private static UiHBox Row(SpriteFont font, string label, UiElement control, float weight = 1f)
+    private static UiBox Row(SpriteFont font, string label, UiElement control, float weight = 1f)
     {
-        var row = new UiHBox { Gap = 0.05f, LayoutWeight = weight };
+        var row = new UiBox(UiOrientation.Horizontal) { Gap = 0.05f, LayoutWeight = weight };
         row.Add(
             new UiText(font, label)
             {
