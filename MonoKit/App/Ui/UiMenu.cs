@@ -43,6 +43,7 @@ public sealed class UiMenu : UiContainer
 
         _popup = new UiBox(UiOrientation.Vertical)
         {
+            BackgroundColor = OptionBgColor,
             Visible = false,
             ClipChildren = true,
             Gap = 0,
@@ -105,6 +106,9 @@ public sealed class UiMenu : UiContainer
     /// <summary>Flat fill of the popup when no texture is injected.</summary>
     public Color OptionBgColor { get; set; } = new(50, 50, 60);
 
+    /// <summary>Tint of an entry pill at rest; transparent when no texture is injected.</summary>
+    public Color OptionIdleColor { get; set; } = Color.Transparent;
+
     /// <summary>Highlight of an entry while hovered.</summary>
     public Color OptionHoverColor { get; set; } = new(70, 70, 90);
 
@@ -163,7 +167,7 @@ public sealed class UiMenu : UiContainer
                 LabelHoverColor = Color.White,
                 LabelDisableColor = Color.WhiteSmoke,
                 BackgroundColor = Color.Transparent,
-                TextureIdleColor = Color.Transparent,
+                TextureIdleColor = OptionIdleColor,
                 TextureHoverColor = OptionHoverColor,
             };
             button.Clicked += _ =>
