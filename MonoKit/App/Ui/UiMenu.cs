@@ -19,7 +19,8 @@ namespace MonoKit.App.Ui;
 /// </summary>
 public sealed class UiMenu : UiContainer
 {
-    private const float DetachPx = 4f; // gap between header and popup
+    private const float DetachPx = 8f; // gap between header and popup
+    private const float EntryPaddingPx = 10f; // horizontal padding around entry labels
     private const float EntryWidthFraction = .94f;
     private const float EntryHeightFraction = .9f;
 
@@ -27,6 +28,7 @@ public sealed class UiMenu : UiContainer
     private readonly UiBox _popup;
     private readonly SpriteFont _font;
     private readonly List<(string Label, Action OnClick)> _entries = [];
+    private Texture2D? _entryTexture;
 
     public UiMenu(Texture2D? headerTexture, SpriteFont font, string label)
     {
@@ -65,11 +67,9 @@ public sealed class UiMenu : UiContainer
         set
         {
             _popup.BackgroundTexture = value;
-            _popup.BackgroundColor = value is null ? OptionBgColor : Color.White;
+            _popup.BackgroundColor = OptionBgColor;
         }
     }
-
-    private Texture2D? _entryTexture;
 
     /// <summary>Pill texture stretched over each entry; flat fill when unset.</summary>
     public Texture2D? EntryTexture
@@ -97,26 +97,77 @@ public sealed class UiMenu : UiContainer
         set => _header.TextureIdleColor = value;
     }
 
+    public Color HeaderHoverColor
+    {
+        set => _header.TextureHoverColor = value;
+    }
+
+    private float _optionLabelScale = 1f;
+
     /// <summary>Text size of entry labels; row height follows it.</summary>
-    public float OptionLabelScale { get; set; } = 1f;
+    public float OptionLabelScale
+    {
+        get => _optionLabelScale;
+        set
+        {
+            _optionLabelScale = value;
+            RebuildEntries();
+        }
+    }
 
     /// <summary>Height of each entry row as a multiple of the scaled line spacing.</summary>
     public float OptionRowScale { get; set; } = 1.5f;
 
-    /// <summary>Flat fill of the popup when no texture is injected.</summary>
-    public Color OptionBgColor { get; set; } = new(50, 50, 60);
+    private Color _optionBgColor = new(50, 50, 60);
+
+    /// <summary>Fill of the popup when no texture is injected, tint when one is; re-applies on change.</summary>
+    public Color OptionBgColor
+    {
+        get => _optionBgColor;
+        set
+        {
+            _optionBgColor = value;
+            _popup.BackgroundColor = value;
+        }
+    }
+
+    private Color _optionIdleColor = Color.Transparent;
+    private Color _optionHoverColor = new(70, 70, 90);
 
     /// <summary>Tint of an entry pill at rest; transparent when no texture is injected.</summary>
-    public Color OptionIdleColor { get; set; } = Color.Transparent;
+    public Color OptionIdleColor
+    {
+        get => _optionIdleColor;
+        set
+        {
+            _optionIdleColor = value;
+            RebuildEntries();
+        }
+    }
 
     /// <summary>Highlight of an entry while hovered.</summary>
-    public Color OptionHoverColor { get; set; } = new(70, 70, 90);
+    public Color OptionHoverColor
+    {
+        get => _optionHoverColor;
+        set
+        {
+            _optionHoverColor = value;
+            RebuildEntries();
+        }
+    }
 
     /// <summary>Adds an action entry; rows render in registration order.</summary>
     public void AddEntry(string label, Action onClick)
     {
         _entries.Add((label, onClick));
         RebuildEntries();
+    }
+
+    // Size like the header button so slots treat menus and buttons identically.
+    protected internal override void Measure()
+    {
+        _header.Measure();
+        DesiredSize = _header.DesiredSize;
     }
 
     protected override void LayoutChildren()
@@ -128,12 +179,17 @@ public sealed class UiMenu : UiContainer
         var entryHeight = (int)(_font.LineSpacing * OptionRowScale * OptionLabelScale * UiScale);
         var popupHeight = _entries.Count * entryHeight;
         var detach = (int)(DetachPx * UiScale);
+        var padding = (int)(EntryPaddingPx * UiScale);
+        var labelWidth = 0;
+        foreach (var (label, _) in _entries)
+            labelWidth = Math.Max(labelWidth, (int)(_font.MeasureString(label).X * OptionLabelScale * UiScale));
+        var popupWidth = Math.Max(Bounds.Width, labelWidth) + 2 * padding;
         var screen = ScreenBounds;
         var fitsBelow = Bounds.Bottom + detach + popupHeight <= screen.Bottom;
         var popupY = fitsBelow
             ? Bounds.Bottom + detach
             : Math.Max(screen.Y, Bounds.Y - detach - popupHeight);
-        _popup.ArrangeInSlot(new Rectangle(Bounds.X, popupY, Bounds.Width, popupHeight), UiScale);
+        _popup.ArrangeInSlot(new Rectangle(Bounds.X, popupY, popupWidth, popupHeight), UiScale);
     }
 
     protected override void OnUpdate(UiInput input, double dt)
