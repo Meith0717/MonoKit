@@ -14,10 +14,15 @@ namespace MonoKit.App.Ui;
 /// <summary>
 ///     Dropdown menu: fixed header label; clicking opens a popup listing action entries.
 ///     Unlike <see cref="UiDropdown{T}" /> it holds no selection state - every entry click
-///     invokes its action.
+///     invokes its action. Without injected textures the popup and entries render flat;
+///     <see cref="PopupTexture"/>/<see cref="EntryTexture"/> restyle them (stretched, owner-kept).
 /// </summary>
 public sealed class UiMenu : UiContainer
 {
+    private const float DetachPx = 4f; // gap between header and popup
+    private const float EntryWidthFraction = .94f;
+    private const float EntryHeightFraction = .9f;
+
     private readonly UiButton _header;
     private readonly UiBox _popup;
     private readonly SpriteFont _font;
@@ -38,9 +43,8 @@ public sealed class UiMenu : UiContainer
 
         _popup = new UiBox(UiOrientation.Vertical)
         {
-            BackgroundColor = new Color(30, 30, 40),
-            ClipChildren = true,
             Visible = false,
+            ClipChildren = true,
             Gap = 0,
         };
         Add(_popup);
@@ -53,9 +57,28 @@ public sealed class UiMenu : UiContainer
         set => _popup.Visible = value;
     }
 
-    public float ArrowScale
+    /// <summary>Frame texture stretched over the popup bounds; flat fill when unset.</summary>
+    public Texture2D? PopupTexture
     {
-        set => _header.TextureScale = value;
+        get => _popup.BackgroundTexture;
+        set
+        {
+            _popup.BackgroundTexture = value;
+            _popup.BackgroundColor = value is null ? OptionBgColor : Color.White;
+        }
+    }
+
+    private Texture2D? _entryTexture;
+
+    /// <summary>Pill texture stretched over each entry; flat fill when unset.</summary>
+    public Texture2D? EntryTexture
+    {
+        get => _entryTexture;
+        set
+        {
+            _entryTexture = value;
+            RebuildEntries();
+        }
     }
 
     public float LabelScale
@@ -73,10 +96,16 @@ public sealed class UiMenu : UiContainer
         set => _header.TextureIdleColor = value;
     }
 
-    /// <summary>Height of each entry row as a multiple of the font line spacing.</summary>
+    /// <summary>Text size of entry labels; row height follows it.</summary>
+    public float OptionLabelScale { get; set; } = 1f;
+
+    /// <summary>Height of each entry row as a multiple of the scaled line spacing.</summary>
     public float OptionRowScale { get; set; } = 1.5f;
 
+    /// <summary>Flat fill of the popup when no texture is injected.</summary>
     public Color OptionBgColor { get; set; } = new(50, 50, 60);
+
+    /// <summary>Highlight of an entry while hovered.</summary>
     public Color OptionHoverColor { get; set; } = new(70, 70, 90);
 
     /// <summary>Adds an action entry; rows render in registration order.</summary>
@@ -92,12 +121,14 @@ public sealed class UiMenu : UiContainer
         if (!_popup.Visible)
             return;
 
-        var entryHeight = (int)(_font.LineSpacing * OptionRowScale * UiScale);
+        var entryHeight = (int)(_font.LineSpacing * OptionRowScale * OptionLabelScale * UiScale);
         var popupHeight = _entries.Count * entryHeight;
+        var detach = (int)(DetachPx * UiScale);
         var screen = ScreenBounds;
-        var fitsBelow = Bounds.Bottom + popupHeight <= screen.Bottom;
-        var popupY = fitsBelow ? Bounds.Bottom : Math.Max(screen.Y, Bounds.Y - popupHeight);
-
+        var fitsBelow = Bounds.Bottom + detach + popupHeight <= screen.Bottom;
+        var popupY = fitsBelow
+            ? Bounds.Bottom + detach
+            : Math.Max(screen.Y, Bounds.Y - detach - popupHeight);
         _popup.ArrangeInSlot(new Rectangle(Bounds.X, popupY, Bounds.Width, popupHeight), UiScale);
     }
 
@@ -112,7 +143,9 @@ public sealed class UiMenu : UiContainer
             && !Bounds.Contains(input.MousePosition)
             && !_popup.Bounds.Contains(input.MousePosition)
         )
+        {
             IsOpen = false;
+        }
     }
 
     private void RebuildEntries()
@@ -120,11 +153,18 @@ public sealed class UiMenu : UiContainer
         _popup.Clear();
         foreach (var (label, onClick) in _entries)
         {
-            var button = new UiButton(null, _font, label)
+            var button = new UiButton(_entryTexture, _font, label)
             {
-                BackgroundColor = OptionBgColor,
-                AlignH = UiAlign.Stretch, // fill the popup width
-                Height = (int)(_font.LineSpacing * OptionRowScale),
+                AlignH = UiAlign.Center,
+                RelWidth = EntryWidthFraction,
+                RelHeight = EntryHeightFraction,
+                LabelScale = OptionLabelScale,
+                LabelColor = Color.WhiteSmoke,
+                LabelHoverColor = Color.White,
+                LabelDisableColor = Color.WhiteSmoke,
+                BackgroundColor = Color.Transparent,
+                TextureIdleColor = Color.Transparent,
+                TextureHoverColor = OptionHoverColor,
             };
             button.Clicked += _ =>
             {
@@ -141,7 +181,10 @@ public sealed class UiMenu : UiContainer
         {
             var p = Parent;
             while (p?.Parent is not null)
+            {
                 p = p.Parent;
+            }
+
             return p?.Bounds ?? Bounds;
         }
     }
