@@ -46,13 +46,21 @@ public class UiButton : UiContainer
     public string? Label
     {
         get => _label?.Text;
-        set { if (_label is not null) _label.Text = value; }
+        set
+        {
+            if (_label is not null)
+                _label.Text = value;
+        }
     }
 
     public float LabelScale
     {
         get => _label?.Scale ?? 1f;
-        set { if (_label is not null) _label.Scale = value; }
+        set
+        {
+            if (_label is not null)
+                _label.Scale = value;
+        }
     }
 
     public Texture2D? Texture
@@ -78,6 +86,7 @@ public class UiButton : UiContainer
             DesiredSize = bg;
             return;
         }
+
         _label.Measure();
         DesiredSize = new Vector2(
             Math.Max(bg.X, _label.DesiredSize.X),
@@ -89,12 +98,14 @@ public class UiButton : UiContainer
     {
         base.OnUpdate(input, dt);
 
-        _background.Color = !Enabled ? TextureDisableColor
+        _background.Color =
+            !Enabled ? TextureDisableColor
             : IsHovered ? TextureHoverColor
             : TextureIdleColor;
 
         if (_label is not null)
-            _label.Color = !Enabled ? LabelDisableColor
+            _label.Color =
+                !Enabled ? LabelDisableColor
                 : IsHovered ? LabelHoverColor
                 : LabelColor;
     }

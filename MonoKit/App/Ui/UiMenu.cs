@@ -15,7 +15,7 @@ namespace MonoKit.App.Ui;
 ///     Dropdown menu: fixed header label; clicking opens a popup listing action entries.
 ///     Unlike <see cref="UiDropdown{T}" /> it holds no selection state - every entry click
 ///     invokes its action. Without injected textures the popup and entries render flat;
-///     <see cref="PopupTexture"/>/<see cref="EntryTexture"/> restyle them (stretched, owner-kept).
+///     <see cref="PopupTexture" />/<see cref="EntryTexture" /> restyle them (stretched, owner-kept).
 /// </summary>
 public sealed class UiMenu : UiContainer
 {
@@ -23,12 +23,19 @@ public sealed class UiMenu : UiContainer
     private const float EntryPaddingPx = 10f; // horizontal padding around entry labels
     private const float EntryWidthFraction = .94f;
     private const float EntryHeightFraction = .9f;
+    private readonly List<(string Label, Action OnClick)> _entries = [];
+    private readonly SpriteFont _font;
 
     private readonly UiButton _header;
     private readonly UiBox _popup;
-    private readonly SpriteFont _font;
-    private readonly List<(string Label, Action OnClick)> _entries = [];
     private Texture2D? _entryTexture;
+
+    private Color _optionBgColor = new(50, 50, 60);
+    private Color _optionHoverColor = new(70, 70, 90);
+
+    private Color _optionIdleColor = Color.Transparent;
+
+    private float _optionLabelScale = 1f;
 
     public UiMenu(Texture2D? headerTexture, SpriteFont font, string label)
     {
@@ -102,8 +109,6 @@ public sealed class UiMenu : UiContainer
         set => _header.TextureHoverColor = value;
     }
 
-    private float _optionLabelScale = 1f;
-
     /// <summary>Text size of entry labels; row height follows it.</summary>
     public float OptionLabelScale
     {
@@ -118,8 +123,6 @@ public sealed class UiMenu : UiContainer
     /// <summary>Height of each entry row as a multiple of the scaled line spacing.</summary>
     public float OptionRowScale { get; set; } = 1.5f;
 
-    private Color _optionBgColor = new(50, 50, 60);
-
     /// <summary>Fill of the popup when no texture is injected, tint when one is; re-applies on change.</summary>
     public Color OptionBgColor
     {
@@ -130,9 +133,6 @@ public sealed class UiMenu : UiContainer
             _popup.BackgroundColor = value;
         }
     }
-
-    private Color _optionIdleColor = Color.Transparent;
-    private Color _optionHoverColor = new(70, 70, 90);
 
     /// <summary>Tint of an entry pill at rest; transparent when no texture is injected.</summary>
     public Color OptionIdleColor
@@ -153,6 +153,18 @@ public sealed class UiMenu : UiContainer
         {
             _optionHoverColor = value;
             RebuildEntries();
+        }
+    }
+
+    private Rectangle ScreenBounds
+    {
+        get
+        {
+            var p = Parent;
+            while (p?.Parent is not null)
+                p = p.Parent;
+
+            return p?.Bounds ?? Bounds;
         }
     }
 
@@ -182,7 +194,10 @@ public sealed class UiMenu : UiContainer
         var padding = (int)(EntryPaddingPx * UiScale);
         var labelWidth = 0;
         foreach (var (label, _) in _entries)
-            labelWidth = Math.Max(labelWidth, (int)(_font.MeasureString(label).X * OptionLabelScale * UiScale));
+            labelWidth = Math.Max(
+                labelWidth,
+                (int)(_font.MeasureString(label).X * OptionLabelScale * UiScale)
+            );
         var popupWidth = Math.Max(Bounds.Width, labelWidth) + 2 * padding;
         var screen = ScreenBounds;
         var fitsBelow = Bounds.Bottom + detach + popupHeight <= screen.Bottom;
@@ -203,9 +218,7 @@ public sealed class UiMenu : UiContainer
             && !Bounds.Contains(input.MousePosition)
             && !_popup.Bounds.Contains(input.MousePosition)
         )
-        {
             IsOpen = false;
-        }
     }
 
     private void RebuildEntries()
@@ -232,20 +245,6 @@ public sealed class UiMenu : UiContainer
                 onClick();
             };
             _popup.Add(button);
-        }
-    }
-
-    private Rectangle ScreenBounds
-    {
-        get
-        {
-            var p = Parent;
-            while (p?.Parent is not null)
-            {
-                p = p.Parent;
-            }
-
-            return p?.Bounds ?? Bounds;
         }
     }
 }

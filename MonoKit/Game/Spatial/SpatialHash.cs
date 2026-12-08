@@ -31,8 +31,6 @@ public sealed class SpatialHash
     private int _cellCount;
     private int _count;
     private Entry[] _items = [];
-    private bool _mapReallocated;
-    private int[] _occupied = [];
 
     private long[] _keys = [];
     private int[] _mapCounts = new int[16];
@@ -40,7 +38,9 @@ public sealed class SpatialHash
 
     private long[] _mapKeys = new long[16];
     private int _mapMask = 15;
+    private bool _mapReallocated;
     private int[] _mapVals = new int[16];
+    private int[] _occupied = [];
     private int[] _slots = [];
     private Entry[] _tmp = [];
 
@@ -173,7 +173,10 @@ public sealed class SpatialHash
         return results.Count;
     }
 
-    /// <summary>Grows the per-entity entry buffers. _occupied is resized, not replaced: it carries last frame's cell slots into ResetMap.</summary>
+    /// <summary>
+    ///     Grows the per-entity entry buffers. _occupied is resized, not replaced: it carries last frame's cell slots
+    ///     into ResetMap.
+    /// </summary>
     private void EnsureEntryCapacity(int minEntries)
     {
         if (_keys.Length >= minEntries)

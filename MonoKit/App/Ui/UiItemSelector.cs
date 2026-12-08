@@ -18,15 +18,11 @@ namespace MonoKit.App.Ui;
 public abstract class UiItemSelector<T> : UiContainer
 {
     private List<T> _items;
-    private int _index;
 
     protected UiItemSelector(T[] items)
     {
         _items = [.. items];
     }
-
-    /// <summary>Fired when the user picks an item; not fired when <see cref="Value" /> is set programmatically.</summary>
-    public event Action<T>? ValueChanged;
 
     public T Value
     {
@@ -34,14 +30,14 @@ public abstract class UiItemSelector<T> : UiContainer
         {
             if (_items.Count == 0)
                 throw new InvalidOperationException("Item list is empty.");
-            return _items[_index];
+            return _items[SelectedIndex];
         }
         set
         {
             var i = _items.IndexOf(value);
             if (i < 0)
                 throw new KeyNotFoundException($"{value} was not found.");
-            _index = i;
+            SelectedIndex = i;
             RefreshLabel();
         }
     }
@@ -51,21 +47,25 @@ public abstract class UiItemSelector<T> : UiContainer
         set
         {
             _items = [.. value];
-            _index = _items.Count == 0 ? 0 : Math.Clamp(_index, 0, _items.Count - 1);
+            SelectedIndex = _items.Count == 0 ? 0 : Math.Clamp(SelectedIndex, 0, _items.Count - 1);
             OnItemsChanged();
             RefreshLabel();
         }
     }
 
-    protected int SelectedIndex => _index;
+    protected int SelectedIndex { get; private set; }
+
     protected IReadOnlyList<T> Options => _items;
+
+    /// <summary>Fired when the user picks an item; not fired when <see cref="Value" /> is set programmatically.</summary>
+    public event Action<T>? ValueChanged;
 
     /// <summary>Selects an item as if the user picked it: refreshes the label and fires <see cref="ValueChanged" />.</summary>
     protected void Select(int index)
     {
-        _index = index;
+        SelectedIndex = index;
         RefreshLabel();
-        ValueChanged?.Invoke(_items[_index]);
+        ValueChanged?.Invoke(_items[SelectedIndex]);
     }
 
     /// <summary>Called when <see cref="Items" /> is replaced; override to rebuild item widgets.</summary>

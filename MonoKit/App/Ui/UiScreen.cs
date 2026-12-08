@@ -29,15 +29,11 @@ public abstract class UiScreen(
         ScissorTestEnable = true,
     };
 
+    /// <summary>Root of the screen's UI tree. Fill it in <see cref="Initialize" />.</summary>
+    protected readonly UiContainer Root = new() { RelWidth = 1, RelHeight = 1 };
+
     private readonly GraphicsDevice _graphicsDevice = appServices.GetService<GraphicsDevice>();
     private readonly UiInputTracker _inputTracker = new();
-
-    /// <summary>Root of the screen's UI tree. Fill it in <see cref="Initialize" />.</summary>
-    protected readonly UiContainer Root = new()
-    {
-        RelWidth = 1,
-        RelHeight = 1,
-    };
 
     public bool UpdateBelow => updateBelow;
     public bool DrawBelow => drawBelow;
@@ -66,15 +62,15 @@ public abstract class UiScreen(
         Root.Arrange(_graphicsDevice.Viewport.Bounds, uiScale);
     }
 
-    /// <summary>Arranges the root to the current viewport; call after building the tree in <see cref="Initialize" />.</summary>
-    protected void Relayout(float uiScale)
-    {
-        Root.Arrange(_graphicsDevice.Viewport.Bounds, uiScale);
-    }
-
     public virtual void Dispose()
     {
         Root.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Arranges the root to the current viewport; call after building the tree in <see cref="Initialize" />.</summary>
+    protected void Relayout(float uiScale)
+    {
+        Root.Arrange(_graphicsDevice.Viewport.Bounds, uiScale);
     }
 }

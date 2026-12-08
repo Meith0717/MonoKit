@@ -21,7 +21,8 @@ public static class DemoTextures
     private static readonly Color Accent = new(240, 130, 30, 255);
 
     /// <summary>Sprite scale factor that renders a texture at the target width in pixels.</summary>
-    public static float ScaleFor(Texture2D texture, float targetWidth) => targetWidth / texture.Width;
+    public static float ScaleFor(Texture2D texture, float targetWidth) =>
+        targetWidth / texture.Width;
 
     public static void EnsureUiElements(AppHost appHost, GraphicsDevice graphicsDevice)
     {
@@ -40,8 +41,8 @@ public static class DemoTextures
     {
         var data = new Color[w * h];
         for (var y = 0; y < h; y++)
-            for (var x = 0; x < w; x++)
-                data[y * w + x] = pixel(x, y);
+        for (var x = 0; x < w; x++)
+            data[y * w + x] = pixel(x, y);
 
         var texture = new Texture2D(gd, w, h);
         texture.SetData(data);
@@ -54,28 +55,38 @@ public static class DemoTextures
         var tipX = left ? 0.2f : 0.8f;
         var baseX = left ? 0.8f : 0.2f;
 
-        return Create(gd, size, size, (x, y) =>
-        {
-            var cx = x / ( float)size;
-            var cy = y / ( float)size;
-            var t = MathF.Abs(cx - tipX) / MathF.Abs(baseX - tipX);
-            var inside = t <= 1f && MathF.Abs(cy - 0.5f) <= t * 0.3f + 0.02f;
-            return inside ? Accent : Color.Transparent;
-        });
+        return Create(
+            gd,
+            size,
+            size,
+            (x, y) =>
+            {
+                var cx = x / (float)size;
+                var cy = y / (float)size;
+                var t = MathF.Abs(cx - tipX) / MathF.Abs(baseX - tipX);
+                var inside = t <= 1f && MathF.Abs(cy - 0.5f) <= t * 0.3f + 0.02f;
+                return inside ? Accent : Color.Transparent;
+            }
+        );
     }
 
     private static Texture2D Toggle(GraphicsDevice gd, bool @checked)
     {
         const int size = 28;
 
-        return Create(gd, size, size, (x, y) =>
-        {
-            var edge = Math.Min(Math.Min(x, size - 1 - x), Math.Min(y, size - 1 - y));
-            if (edge < 2)
-                return Color.Gray;
-            if (!@checked)
-                return Color.Transparent;
-            return edge >= 6 ? new Color(230, 230, 230, 255) : Color.Transparent;
-        });
+        return Create(
+            gd,
+            size,
+            size,
+            (x, y) =>
+            {
+                var edge = Math.Min(Math.Min(x, size - 1 - x), Math.Min(y, size - 1 - y));
+                if (edge < 2)
+                    return Color.Gray;
+                if (!@checked)
+                    return Color.Transparent;
+                return edge >= 6 ? new Color(230, 230, 230, 255) : Color.Transparent;
+            }
+        );
     }
 }

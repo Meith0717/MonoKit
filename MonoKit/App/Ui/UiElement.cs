@@ -32,7 +32,23 @@ public enum UiAlign
 /// </summary>
 public abstract class UiElement : IDisposable
 {
-    private bool _disposed;
+    /// <summary>
+    ///     When true, every element draws its <see cref="Bounds" /> outline during
+    ///     <see cref="Draw" />. Toggle at runtime (e.g. F1 key) or leave on in DEBUG builds.
+    /// </summary>
+    public static bool ShowDebugBounds =
+#if DEBUG
+        true;
+#else
+        false;
+#endif
+
+    /// <summary>
+    ///     Pixel offset applied during <see cref="Arrange" /> (used by scroll areas to shift children).
+    ///     Consumed (reset to zero) after each arrange.
+    /// </summary>
+    internal Point LayoutOffset;
+
     private bool _dragging;
     private Point _lastMousePos;
     private bool _pressStartedHere;
@@ -74,7 +90,10 @@ public abstract class UiElement : IDisposable
     public UiContainer? Parent { get; internal set; }
 
     // ---- Drag and drop ----
-    /// <summary>When true, pressing inside <see cref="DragHandle" /> (or the whole element) and moving the mouse drags this element.</summary>
+    /// <summary>
+    ///     When true, pressing inside <see cref="DragHandle" /> (or the whole element) and moving the mouse drags this
+    ///     element.
+    /// </summary>
     public bool Draggable { get; set; }
 
     /// <summary>Sub-rectangle of <see cref="Bounds" /> that initiates dragging; null = whole element.</summary>
@@ -95,22 +114,23 @@ public abstract class UiElement : IDisposable
     public bool IsClicked { get; private set; }
 
     /// <summary>
-    ///     When true, every element draws its <see cref="Bounds" /> outline during
-    ///     <see cref="Draw" />. Toggle at runtime (e.g. F1 key) or leave on in DEBUG builds.
-    /// </summary>
-    public static bool ShowDebugBounds =
-#if DEBUG
-        true;
-#else
-        false;
-#endif
-
-    /// <summary>
     ///     When true, this element competes for press capture (<see cref="UiInput.PressCapturedBy" />).
     ///     Defaults to <see cref="Draggable" /> — a draggable element must capture the press to drag.
     ///     Interactive widgets (buttons, sliders, text entries) override to true.
     /// </summary>
     protected internal virtual bool WantsInput => Draggable;
+
+    // ================================================================
+    //  Disposal
+    // ================================================================
+
+    public bool IsDisposed { get; private set; }
+
+    public virtual void Dispose()
+    {
+        IsDisposed = true;
+        GC.SuppressFinalize(this);
+    }
 
     // ---- Events ----
     public event Action<UiElement>? Clicked;
@@ -132,7 +152,7 @@ public abstract class UiElement : IDisposable
     /// </summary>
     public virtual void Update(UiInput input, double dt)
     {
-        if (!Visible || _disposed)
+        if (!Visible || IsDisposed)
             return;
 
         UpdateChildren(input, dt);
@@ -146,11 +166,11 @@ public abstract class UiElement : IDisposable
     /// <summary>Draws the element. Skipped when <see cref="Visible" /> is false.</summary>
     public void Draw(SpriteBatch spriteBatch, GraphicsDevice graphicsDevice)
     {
-        if (!Visible || _disposed)
+        if (!Visible || IsDisposed)
             return;
         OnDraw(spriteBatch, graphicsDevice);
         if (ShowDebugBounds)
-            spriteBatch.DrawRectangle(Bounds, IsHovered ? Color.Red : Color.MonoGameOrange, 1);
+            spriteBatch.DrawRectangle(Bounds, IsHovered ? Color.Red : Color.MonoGameOrange);
     }
 
     /// <summary>Override for per-frame logic (animations, live text, value tracking).</summary>
@@ -170,7 +190,10 @@ public abstract class UiElement : IDisposable
     ///     Public layout entry point for ad-hoc use (e.g. HUD elements outside a UiScreen tree).
     ///     Inside a container tree, the parent calls this automatically.
     /// </summary>
-    public void Layout(Rectangle parentBounds, float uiScale) => Arrange(parentBounds, uiScale);
+    public void Layout(Rectangle parentBounds, float uiScale)
+    {
+        Arrange(parentBounds, uiScale);
+    }
 
     /// <summary>
     ///     Computes <see cref="Bounds" /> within the given parent rectangle using this element's
@@ -181,21 +204,38 @@ public abstract class UiElement : IDisposable
         var posX = X.HasValue ? X.Value * uiScale : parentBounds.Width * RelX;
         var posY = Y.HasValue ? Y.Value * uiScale : parentBounds.Height * RelY;
         ArrangeCore(
-            parentBounds, posX, posY,
-            parentBounds.Width * RelWidth, parentBounds.Height * RelHeight,
-            UiAlign.Stretch, UiAlign.Stretch,
-            freePosition: true, stretchFillsArea: false, uiScale);
+            parentBounds,
+            posX,
+            posY,
+            parentBounds.Width * RelWidth,
+            parentBounds.Height * RelHeight,
+            UiAlign.Stretch,
+            UiAlign.Stretch,
+            true,
+            false,
+            uiScale
+        );
     }
 
     /// <summary>
     ///     Computes <see cref="Bounds" /> within an explicit slot rectangle assigned by a layout
     ///     container (e.g. a cell in a VBox). Position settings are ignored; only size and alignment apply.
     /// </summary>
-    internal void ArrangeInSlot(Rectangle slot, float uiScale) =>
+    internal void ArrangeInSlot(Rectangle slot, float uiScale)
+    {
         ArrangeCore(
-            slot, 0, 0, slot.Width, slot.Height,
-            UiAlign.Center, UiAlign.Center,
-            freePosition: false, stretchFillsArea: true, uiScale);
+            slot,
+            0,
+            0,
+            slot.Width,
+            slot.Height,
+            UiAlign.Center,
+            UiAlign.Center,
+            false,
+            true,
+            uiScale
+        );
+    }
 
     /// <summary>
     ///     Shared arrange core. In free positioning, a Stretch axis uses the Rel/absolute
@@ -203,8 +243,17 @@ public abstract class UiElement : IDisposable
     ///     defaults to Center and explicit Stretch fills the whole cell.
     /// </summary>
     private void ArrangeCore(
-        Rectangle area, float posX, float posY, float fallbackW, float fallbackH,
-        UiAlign defaultH, UiAlign defaultV, bool freePosition, bool stretchFillsArea, float uiScale)
+        Rectangle area,
+        float posX,
+        float posY,
+        float fallbackW,
+        float fallbackH,
+        UiAlign defaultH,
+        UiAlign defaultV,
+        bool freePosition,
+        bool stretchFillsArea,
+        float uiScale
+    )
     {
         UiScale = uiScale;
         Measure();
@@ -212,19 +261,23 @@ public abstract class UiElement : IDisposable
         var effH = AlignH ?? defaultH;
         var effV = AlignV ?? defaultV;
 
-        var sizeW = stretchFillsArea && effH == UiAlign.Stretch && !Width.HasValue
-            ? (int)fallbackW
-            : ResolveSize(Width, DesiredSize.X, fallbackW, uiScale);
-        var sizeH = stretchFillsArea && effV == UiAlign.Stretch && !Height.HasValue
-            ? (int)fallbackH
-            : ResolveSize(Height, DesiredSize.Y, fallbackH, uiScale);
+        var sizeW =
+            stretchFillsArea && effH == UiAlign.Stretch && !Width.HasValue
+                ? (int)fallbackW
+                : ResolveSize(Width, DesiredSize.X, fallbackW, uiScale);
+        var sizeH =
+            stretchFillsArea && effV == UiAlign.Stretch && !Height.HasValue
+                ? (int)fallbackH
+                : ResolveSize(Height, DesiredSize.Y, fallbackH, uiScale);
 
-        var x = freePosition && effH == UiAlign.Stretch
-            ? area.X + (int)posX + LayoutOffset.X
-            : area.X + AlignOffset(area.Width, sizeW, effH) + LayoutOffset.X;
-        var y = freePosition && effV == UiAlign.Stretch
-            ? area.Y + (int)posY + LayoutOffset.Y
-            : area.Y + AlignOffset(area.Height, sizeH, effV) + LayoutOffset.Y;
+        var x =
+            freePosition && effH == UiAlign.Stretch
+                ? area.X + (int)posX + LayoutOffset.X
+                : area.X + AlignOffset(area.Width, sizeW, effH) + LayoutOffset.X;
+        var y =
+            freePosition && effV == UiAlign.Stretch
+                ? area.Y + (int)posY + LayoutOffset.Y
+                : area.Y + AlignOffset(area.Height, sizeH, effV) + LayoutOffset.Y;
 
         Bounds = new Rectangle(x, y, sizeW, sizeH);
         LayoutOffset = Point.Zero;
@@ -233,12 +286,6 @@ public abstract class UiElement : IDisposable
 
     /// <summary>Called after <see cref="Bounds" /> is set. Containers override to layout children.</summary>
     protected virtual void OnArranged() { }
-
-    /// <summary>
-    ///     Pixel offset applied during <see cref="Arrange" /> (used by scroll areas to shift children).
-    ///     Consumed (reset to zero) after each arrange.
-    /// </summary>
-    internal Point LayoutOffset;
 
     private static int ResolveSize(int? explicitSize, float desired, float fallback, float scale)
     {
@@ -249,14 +296,17 @@ public abstract class UiElement : IDisposable
         return (int)fallback;
     }
 
-    private static int AlignOffset(int areaSize, int elementSize, UiAlign align) => align switch
+    private static int AlignOffset(int areaSize, int elementSize, UiAlign align)
     {
-        UiAlign.Start => 0,
-        UiAlign.Center => (areaSize - elementSize) / 2,
-        UiAlign.End => areaSize - elementSize,
-        UiAlign.Stretch => 0,
-        _ => 0,
-    };
+        return align switch
+        {
+            UiAlign.Start => 0,
+            UiAlign.Center => (areaSize - elementSize) / 2,
+            UiAlign.End => areaSize - elementSize,
+            UiAlign.Stretch => 0,
+            _ => 0,
+        };
+    }
 
     // ================================================================
     //  Input
@@ -291,6 +341,7 @@ public abstract class UiElement : IDisposable
             if (IsClicked)
                 Clicked?.Invoke(this);
         }
+
         if (input.LeftReleased)
         {
             _pressStartedHere = false;
@@ -306,7 +357,8 @@ public abstract class UiElement : IDisposable
                     Bounds.X + (int)(DragHandle.Value.X * UiScale),
                     Bounds.Y + (int)(DragHandle.Value.Y * UiScale),
                     (int)(DragHandle.Value.Width * UiScale),
-                    (int)(DragHandle.Value.Height * UiScale))
+                    (int)(DragHandle.Value.Height * UiScale)
+                )
                 : Bounds;
             if (handle.Contains(input.MousePosition))
                 _dragging = true;
@@ -329,17 +381,5 @@ public abstract class UiElement : IDisposable
         }
 
         _lastMousePos = input.MousePosition;
-    }
-
-    // ================================================================
-    //  Disposal
-    // ================================================================
-
-    public bool IsDisposed => _disposed;
-
-    public virtual void Dispose()
-    {
-        _disposed = true;
-        GC.SuppressFinalize(this);
     }
 }

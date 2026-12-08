@@ -7,7 +7,6 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using MonoKit.App.Rendering;
 using MonoKit.App.Input;
 
 namespace MonoKit.Game.Camera;

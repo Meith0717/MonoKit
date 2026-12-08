@@ -57,7 +57,7 @@ public class ScreenManager(Microsoft.Xna.Framework.Game game)
     }
 
     /// <summary>
-    /// Pops the given screen and every screen above it.
+    ///     Pops the given screen and every screen above it.
     /// </summary>
     public void PopScreenAndAbove(IScreen screen)
     {

@@ -37,18 +37,6 @@ public sealed class UiTabView : UiContainer
     /// <summary>Highlight color applied to the active tab's button texture.</summary>
     public Color ActiveTabColor { get; set; } = Color.MonoGameOrange;
 
-    /// <summary>Registers a tab. The button's Clicked event switches to this tab's frame.</summary>
-    public void AddTab(UiButton button, UiContainer frame)
-    {
-        var index = _tabs.Count;
-        button.Clicked += _ => ActiveIndex = index;
-        _tabs.Add((button, frame));
-        _buttonBar.Add(button);
-
-        if (_activeIndex < 0)
-            ActiveIndex = 0;
-    }
-
     public int ActiveIndex
     {
         get => _activeIndex;
@@ -59,6 +47,18 @@ public sealed class UiTabView : UiContainer
             if (value >= 0 && value < _tabs.Count)
                 _contentFrame.Add(_tabs[value].Frame);
         }
+    }
+
+    /// <summary>Registers a tab. The button's Clicked event switches to this tab's frame.</summary>
+    public void AddTab(UiButton button, UiContainer frame)
+    {
+        var index = _tabs.Count;
+        button.Clicked += _ => ActiveIndex = index;
+        _tabs.Add((button, frame));
+        _buttonBar.Add(button);
+
+        if (_activeIndex < 0)
+            ActiveIndex = 0;
     }
 
     /// <summary>Positions the button bar and content area. Call once after adding tabs.</summary>

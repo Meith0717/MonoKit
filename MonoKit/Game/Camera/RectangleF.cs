@@ -20,8 +20,13 @@ public struct RectangleF(float x, float y, float width, float height)
     public readonly float Right => X + Width;
     public readonly float Bottom => Y + Height;
 
-    public readonly bool Contains(Vector2 point) =>
-        point.X >= X && point.X < Right && point.Y >= Y && point.Y < Bottom;
+    public readonly bool Contains(Vector2 point)
+    {
+        return point.X >= X && point.X < Right && point.Y >= Y && point.Y < Bottom;
+    }
 
-    public override readonly string ToString() => $"{{X:{X} Y:{Y} Width:{Width} Height:{Height}}}";
+    public override readonly string ToString()
+    {
+        return $"{{X:{X} Y:{Y} Width:{Width} Height:{Height}}}";
+    }
 }

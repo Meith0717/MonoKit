@@ -4,6 +4,7 @@
 // AI-assisted development using Mistral Vibe Code;
 // all output reviewed and adapted by the author.
 
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MonoKit.App.Rendering;
@@ -35,9 +36,9 @@ public sealed class UiSlider : UiElement
     public Color FillColor { get; set; } = Color.MonoGameOrange;
     public Color HoverColor { get; set; } = Color.Orange;
 
-    public event System.Action<float>? ValueChanged;
-
     protected internal override bool WantsInput => Interactive;
+
+    public event Action<float>? ValueChanged;
 
     protected override void OnUpdate(UiInput input, double dt)
     {
@@ -46,9 +47,10 @@ public sealed class UiSlider : UiElement
 
         if (IsHeld)
         {
-            var newValue = Bounds.Width >= Bounds.Height
-                ? (float)(input.MousePosition.X - Bounds.X) / Bounds.Width
-                : (float)(Bounds.Bottom - input.MousePosition.Y) / Bounds.Height;
+            var newValue =
+                Bounds.Width >= Bounds.Height
+                    ? (float)(input.MousePosition.X - Bounds.X) / Bounds.Width
+                    : (float)(Bounds.Bottom - input.MousePosition.Y) / Bounds.Height;
             newValue = float.Round(float.Clamp(newValue, 0, 1), 2);
             if (newValue != _value)
             {
@@ -64,7 +66,9 @@ public sealed class UiSlider : UiElement
 
         var fill = Bounds;
         if (Bounds.Width >= Bounds.Height) // horizontal
+        {
             fill.Width = (int)(Bounds.Width * _value);
+        }
         else // vertical
         {
             fill.Height = (int)(Bounds.Height * _value);

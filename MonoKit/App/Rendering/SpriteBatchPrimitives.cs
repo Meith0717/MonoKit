@@ -19,17 +19,24 @@ public static class SpriteBatchPrimitives
 {
     private static readonly ConditionalWeakTable<GraphicsDevice, Texture2D> WhiteTextures = new();
 
-    private static Texture2D WhiteTexture(GraphicsDevice device) =>
-        WhiteTextures.GetValue(device, static d =>
-        {
-            var texture = new Texture2D(d, 1, 1);
-            texture.SetData([Color.White]);
-            return texture;
-        });
+    private static Texture2D WhiteTexture(GraphicsDevice device)
+    {
+        return WhiteTextures.GetValue(
+            device,
+            static d =>
+            {
+                var texture = new Texture2D(d, 1, 1);
+                texture.SetData([Color.White]);
+                return texture;
+            }
+        );
+    }
 
     /// <summary>Fills a rectangle with a solid color.</summary>
-    public static void FillRectangle(this SpriteBatch spriteBatch, Rectangle rectangle, Color color) =>
+    public static void FillRectangle(this SpriteBatch spriteBatch, Rectangle rectangle, Color color)
+    {
         spriteBatch.Draw(WhiteTexture(spriteBatch.GraphicsDevice), rectangle, color);
+    }
 
     /// <summary>Draws a rectangle outline with the given border thickness in pixels.</summary>
     public static void DrawRectangle(
@@ -40,13 +47,21 @@ public static class SpriteBatchPrimitives
     )
     {
         var white = WhiteTexture(spriteBatch.GraphicsDevice);
-        spriteBatch.Draw(white, new Rectangle(rectangle.X, rectangle.Y, rectangle.Width, thickness), color);
+        spriteBatch.Draw(
+            white,
+            new Rectangle(rectangle.X, rectangle.Y, rectangle.Width, thickness),
+            color
+        );
         spriteBatch.Draw(
             white,
             new Rectangle(rectangle.X, rectangle.Bottom - thickness, rectangle.Width, thickness),
             color
         );
-        spriteBatch.Draw(white, new Rectangle(rectangle.X, rectangle.Y, thickness, rectangle.Height), color);
+        spriteBatch.Draw(
+            white,
+            new Rectangle(rectangle.X, rectangle.Y, thickness, rectangle.Height),
+            color
+        );
         spriteBatch.Draw(
             white,
             new Rectangle(rectangle.Right - thickness, rectangle.Y, thickness, rectangle.Height),

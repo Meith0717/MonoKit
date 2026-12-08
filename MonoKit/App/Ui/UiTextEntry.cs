@@ -20,7 +20,6 @@ public sealed class UiTextEntry : UiElement
 {
     private readonly SpriteFont _font;
     private int _cursorPosition;
-    private bool _isFocused;
     private KeyboardState _prevKeyboard;
     private string _text = string.Empty;
 
@@ -50,14 +49,15 @@ public sealed class UiTextEntry : UiElement
 
     /// <summary>Padding in screen pixels, scaled by the current UI scale.</summary>
     private int ScaledPadding => (int)(Padding * UiScale);
+
     public bool IsPassword { get; set; }
     public char PasswordChar { get; set; } = '*';
 
-    public bool IsFocused => _isFocused;
-
-    public event Action<string>? TextChanged;
+    public bool IsFocused { get; private set; }
 
     protected internal override bool WantsInput => true;
+
+    public event Action<string>? TextChanged;
 
     protected internal override void Measure()
     {
@@ -74,12 +74,14 @@ public sealed class UiTextEntry : UiElement
         // Click to focus/unfocus; clicking inside moves the cursor.
         if (input.LeftPressed)
         {
-            _isFocused = Bounds.Contains(input.MousePosition);
-            if (_isFocused)
-                _cursorPosition = CursorIndexFromX(input.MousePosition.X - Bounds.X - ScaledPadding);
+            IsFocused = Bounds.Contains(input.MousePosition);
+            if (IsFocused)
+                _cursorPosition = CursorIndexFromX(
+                    input.MousePosition.X - Bounds.X - ScaledPadding
+                );
         }
 
-        if (_isFocused)
+        if (IsFocused)
             HandleKeys(input);
 
         _prevKeyboard = input.Keyboard;
@@ -87,11 +89,14 @@ public sealed class UiTextEntry : UiElement
 
     private void HandleKeys(UiInput input)
     {
-        bool Edge(Keys key) => input.Keyboard.IsKeyDown(key) && !_prevKeyboard.IsKeyDown(key);
+        bool Edge(Keys key)
+        {
+            return input.Keyboard.IsKeyDown(key) && !_prevKeyboard.IsKeyDown(key);
+        }
 
         if (Edge(Keys.Enter) || Edge(Keys.Escape))
         {
-            _isFocused = false;
+            IsFocused = false;
             return;
         }
 
@@ -108,10 +113,14 @@ public sealed class UiTextEntry : UiElement
             TextChanged?.Invoke(_text);
         }
 
-        if (Edge(Keys.Left)) _cursorPosition = Math.Max(0, _cursorPosition - 1);
-        if (Edge(Keys.Right)) _cursorPosition = Math.Min(_text.Length, _cursorPosition + 1);
-        if (Edge(Keys.Home)) _cursorPosition = 0;
-        if (Edge(Keys.End)) _cursorPosition = _text.Length;
+        if (Edge(Keys.Left))
+            _cursorPosition = Math.Max(0, _cursorPosition - 1);
+        if (Edge(Keys.Right))
+            _cursorPosition = Math.Min(_text.Length, _cursorPosition + 1);
+        if (Edge(Keys.Home))
+            _cursorPosition = 0;
+        if (Edge(Keys.End))
+            _cursorPosition = _text.Length;
 
         foreach (var c in input.TypedChars)
         {
@@ -125,7 +134,7 @@ public sealed class UiTextEntry : UiElement
 
     protected override void OnDraw(SpriteBatch spriteBatch, GraphicsDevice graphicsDevice)
     {
-        spriteBatch.FillRectangle(Bounds, _isFocused ? FocusedBgColor : BgColor);
+        spriteBatch.FillRectangle(Bounds, IsFocused ? FocusedBgColor : BgColor);
 
         var hasText = _text.Length > 0;
         var display = hasText ? PasswordAware(_text) : Placeholder;
@@ -133,24 +142,40 @@ public sealed class UiTextEntry : UiElement
 
         if (!string.IsNullOrEmpty(display))
             spriteBatch.DrawString(
-                _font, display, pos, hasText ? TextColor : PlaceholderColor,
-                0, Vector2.Zero, UiScale * Scale, SpriteEffects.None, 1
+                _font,
+                display,
+                pos,
+                hasText ? TextColor : PlaceholderColor,
+                0,
+                Vector2.Zero,
+                UiScale * Scale,
+                SpriteEffects.None,
+                1
             );
 
-        if (!_isFocused)
+        if (!IsFocused)
             return;
 
         var cursorX = pos.X + MeasureText(display.Substring(0, _cursorPosition)).X;
         var cursorH = MeasureText("A").Y;
         spriteBatch.DrawLine(
-            new Vector2(cursorX, pos.Y), new Vector2(cursorX, pos.Y + cursorH), CursorColor, 2f
+            new Vector2(cursorX, pos.Y),
+            new Vector2(cursorX, pos.Y + cursorH),
+            CursorColor,
+            2f
         );
     }
 
-    private string PasswordAware(string text) => IsPassword ? new string(PasswordChar, text.Length) : text;
+    private string PasswordAware(string text)
+    {
+        return IsPassword ? new string(PasswordChar, text.Length) : text;
+    }
 
     /// <summary>Text size in screen pixels, including UI and entry scale.</summary>
-    private Vector2 MeasureText(string text) => _font.MeasureString(text) * (UiScale * Scale);
+    private Vector2 MeasureText(string text)
+    {
+        return _font.MeasureString(text) * (UiScale * Scale);
+    }
 
     private int CursorIndexFromX(float x)
     {
@@ -163,6 +188,7 @@ public sealed class UiTextEntry : UiElement
             if (w > x)
                 return MathHelper.Clamp(i - 1, 0, _text.Length);
         }
+
         return _text.Length;
     }
 }

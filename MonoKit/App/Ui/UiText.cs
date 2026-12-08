@@ -44,8 +44,15 @@ public sealed class UiText : UiElement
         if (string.IsNullOrEmpty(Text))
             return;
         spriteBatch.DrawString(
-            Font, Text, Bounds.Location.ToVector2(), Color, 0, Vector2.Zero, UiScale * Scale,
-            SpriteEffects.None, 1
+            Font,
+            Text,
+            Bounds.Location.ToVector2(),
+            Color,
+            0,
+            Vector2.Zero,
+            UiScale * Scale,
+            SpriteEffects.None,
+            1
         );
     }
 }

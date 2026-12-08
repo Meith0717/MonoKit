@@ -11,8 +11,8 @@ namespace MonoKit.App.Ui;
 /// <summary>Toggle button that swaps its texture based on <see cref="State" />.</summary>
 public sealed class UiCheckBox : UiButton
 {
-    private readonly Texture2D _trueTexture;
     private readonly Texture2D _falseTexture;
+    private readonly Texture2D _trueTexture;
     private bool _state;
 
     public UiCheckBox(Texture2D trueTexture, Texture2D falseTexture)

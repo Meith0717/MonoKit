@@ -22,9 +22,9 @@ namespace MonoKit.App.Ui;
 /// </summary>
 public sealed class UiDropdown<T> : UiItemSelector<T>
 {
+    private readonly SpriteFont _font;
     private readonly UiButton _header;
     private readonly UiBox _popup;
-    private readonly SpriteFont _font;
 
     public UiDropdown(Texture2D? arrow, SpriteFont font, T[] items)
         : base(items)
@@ -78,8 +78,19 @@ public sealed class UiDropdown<T> : UiItemSelector<T>
     /// <summary>Height of each option row as a multiple of the font line spacing.</summary>
     public float OptionRowScale { get; set; } = 1.5f;
 
-    public Color OptionBgColor { get; set; } = new Color(50, 50, 60);
-    public Color OptionHoverColor { get; set; } = new Color(70, 70, 90);
+    public Color OptionBgColor { get; set; } = new(50, 50, 60);
+    public Color OptionHoverColor { get; set; } = new(70, 70, 90);
+
+    private Rectangle ScreenBounds
+    {
+        get
+        {
+            var p = Parent;
+            while (p?.Parent is not null)
+                p = p.Parent;
+            return p?.Bounds ?? Bounds;
+        }
+    }
 
     protected override void LayoutChildren()
     {
@@ -111,7 +122,10 @@ public sealed class UiDropdown<T> : UiItemSelector<T>
             IsOpen = false;
     }
 
-    protected override void OnItemsChanged() => RebuildOptions();
+    protected override void OnItemsChanged()
+    {
+        RebuildOptions();
+    }
 
     private void RebuildOptions()
     {
@@ -134,17 +148,8 @@ public sealed class UiDropdown<T> : UiItemSelector<T>
         }
     }
 
-    protected override void RefreshLabel() =>
-        _header.Label = Options.Count == 0 ? string.Empty : Options[SelectedIndex]?.ToString();
-
-    private Rectangle ScreenBounds
+    protected override void RefreshLabel()
     {
-        get
-        {
-            var p = Parent;
-            while (p?.Parent is not null)
-                p = p.Parent;
-            return p?.Bounds ?? Bounds;
-        }
+        _header.Label = Options.Count == 0 ? string.Empty : Options[SelectedIndex]?.ToString();
     }
 }

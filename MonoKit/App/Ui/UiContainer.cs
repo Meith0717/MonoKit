@@ -19,7 +19,6 @@ namespace MonoKit.App.Ui;
 public class UiContainer : UiElement
 {
     private readonly List<UiElement> _children = [];
-    private Texture2D? _backgroundTexture;
 
     public IReadOnlyList<UiElement> Children => _children;
 
@@ -27,11 +26,7 @@ public class UiContainer : UiElement
     public Color BackgroundColor { get; set; } = Color.Transparent;
 
     /// <summary>Background texture stretched to bounds; drawn when set.</summary>
-    public Texture2D? BackgroundTexture
-    {
-        get => _backgroundTexture;
-        set => _backgroundTexture = value;
-    }
+    public Texture2D? BackgroundTexture { get; set; }
 
     /// <summary>
     ///     When true, children are clipped to this container's bounds (GPU scissor + CPU cull).
@@ -65,7 +60,10 @@ public class UiContainer : UiElement
             child.Arrange(Bounds, UiScale);
     }
 
-    protected override void OnArranged() => LayoutChildren();
+    protected override void OnArranged()
+    {
+        LayoutChildren();
+    }
 
     /// <summary>
     ///     Updates children in reverse order (topmost first) so the front-most element under the
@@ -81,8 +79,8 @@ public class UiContainer : UiElement
 
     protected override void OnDraw(SpriteBatch spriteBatch, GraphicsDevice graphicsDevice)
     {
-        if (_backgroundTexture is not null)
-            spriteBatch.Draw(_backgroundTexture, Bounds, BackgroundColor);
+        if (BackgroundTexture is not null)
+            spriteBatch.Draw(BackgroundTexture, Bounds, BackgroundColor);
         else if (BackgroundColor != Color.Transparent)
             spriteBatch.FillRectangle(Bounds, BackgroundColor);
 
@@ -101,6 +99,7 @@ public class UiContainer : UiElement
                 continue; // CPU cull
             child.Draw(spriteBatch, graphicsDevice);
         }
+
         graphicsDevice.ScissorRectangle = prevScissor;
     }
 

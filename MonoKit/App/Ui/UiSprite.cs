@@ -20,6 +20,7 @@ public class UiSprite : UiElement
 
     /// <summary>May be null (e.g. a button that only shows a background color); draws nothing then.</summary>
     public Texture2D? Texture { get; set; }
+
     public float Scale { get; set; }
     public Color Color { get; set; } = Color.White;
 

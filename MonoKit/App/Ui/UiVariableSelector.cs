@@ -69,16 +69,20 @@ public sealed class UiVariableSelector<T> : UiItemSelector<T>
 
     protected override void LayoutChildren()
     {
-        var arrowW = (int)Math.Max(
-            (_arrowLeft.Texture?.Width ?? 0) * _arrowLeft.TextureScale * UiScale,
-            (_arrowRight.Texture?.Width ?? 0) * _arrowRight.TextureScale * UiScale
-        );
-        _arrowLeft.ArrangeInSlot(
-            new Rectangle(Bounds.X, Bounds.Y, arrowW, Bounds.Height), UiScale);
+        var arrowW = (int)
+            Math.Max(
+                (_arrowLeft.Texture?.Width ?? 0) * _arrowLeft.TextureScale * UiScale,
+                (_arrowRight.Texture?.Width ?? 0) * _arrowRight.TextureScale * UiScale
+            );
+        _arrowLeft.ArrangeInSlot(new Rectangle(Bounds.X, Bounds.Y, arrowW, Bounds.Height), UiScale);
         _arrowRight.ArrangeInSlot(
-            new Rectangle(Bounds.Right - arrowW, Bounds.Y, arrowW, Bounds.Height), UiScale);
+            new Rectangle(Bounds.Right - arrowW, Bounds.Y, arrowW, Bounds.Height),
+            UiScale
+        );
         _label.ArrangeInSlot(
-            new Rectangle(Bounds.X + arrowW, Bounds.Y, Bounds.Width - arrowW * 2, Bounds.Height), UiScale);
+            new Rectangle(Bounds.X + arrowW, Bounds.Y, Bounds.Width - arrowW * 2, Bounds.Height),
+            UiScale
+        );
     }
 
     private void Step(int delta)
@@ -88,6 +92,8 @@ public sealed class UiVariableSelector<T> : UiItemSelector<T>
         Select((SelectedIndex + delta + Options.Count) % Options.Count);
     }
 
-    protected override void RefreshLabel() =>
+    protected override void RefreshLabel()
+    {
         _label.Text = Options.Count == 0 ? string.Empty : Options[SelectedIndex]?.ToString();
+    }
 }
