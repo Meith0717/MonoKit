@@ -16,6 +16,8 @@ namespace MonoKit.App.Ui;
 ///     Unlike <see cref="UiDropdown{T}" /> it holds no selection state - every entry click
 ///     invokes its action. Without injected textures the popup and entries render flat;
 ///     <see cref="PopupTexture" />/<see cref="EntryTexture" /> restyle them (stretched, owner-kept).
+///     Menus nest via <see cref="AddMenu" />: a submenu row opens its popup sideways next to
+///     this menu's popup.
 /// </summary>
 public sealed class UiMenu : UiContainer
 {
@@ -23,7 +25,15 @@ public sealed class UiMenu : UiContainer
     private const float EntryPaddingPx = 10f; // horizontal padding around entry labels
     private const float EntryWidthFraction = .94f;
     private const float EntryHeightFraction = .9f;
-    private readonly List<(string Label, Action OnClick)> _entries = [];
+
+    private abstract record Row;
+
+    private sealed record EntryRow(string Label, Action OnClick) : Row;
+
+    private sealed record MenuRow(UiMenu Submenu) : Row;
+
+    private readonly List<Row> _rows = [];
+    private readonly List<UiButton> _entryButtons = [];
     private readonly SpriteFont _font;
 
     private readonly UiButton _header;
@@ -54,17 +64,32 @@ public sealed class UiMenu : UiContainer
         {
             BackgroundColor = OptionBgColor,
             Visible = false,
-            ClipChildren = true,
+            // Unclipped so a nested submenu's popup can overflow to the side.
+            ClipChildren = false,
             Gap = 0,
         };
         Add(_popup);
     }
 
-    /// <summary>Whether the entry popup is currently visible.</summary>
+    /// <summary>Whether the entry popup is currently visible. Closing also closes nested submenus.</summary>
     public bool IsOpen
     {
         get => _popup.Visible;
-        set => _popup.Visible = value;
+        set
+        {
+            _popup.Visible = value;
+            if (!value)
+                foreach (var child in _popup.Children)
+                    if (child is UiMenu submenu)
+                        submenu.IsOpen = false;
+        }
+    }
+
+    /// <summary>Header label text.</summary>
+    public string? Label
+    {
+        get => _header.Label;
+        set => _header.Label = value;
     }
 
     /// <summary>Frame texture stretched over the popup bounds; flat fill when unset.</summary>
@@ -171,7 +196,15 @@ public sealed class UiMenu : UiContainer
     /// <summary>Adds an action entry; rows render in registration order.</summary>
     public void AddEntry(string label, Action onClick)
     {
-        _entries.Add((label, onClick));
+        _rows.Add(new EntryRow(label, onClick));
+        RebuildEntries();
+    }
+
+    public void AddMenu(string label, UiMenu submenu)
+    {
+        submenu.Label = label;
+        submenu.LabelScale = OptionLabelScale;
+        _rows.Add(new MenuRow(submenu));
         RebuildEntries();
     }
 
@@ -189,62 +222,120 @@ public sealed class UiMenu : UiContainer
             return;
 
         var entryHeight = (int)(_font.LineSpacing * OptionRowScale * OptionLabelScale * UiScale);
-        var popupHeight = _entries.Count * entryHeight;
+        var popupHeight = _rows.Count * entryHeight;
         var detach = (int)(DetachPx * UiScale);
         var padding = (int)(EntryPaddingPx * UiScale);
         var labelWidth = 0;
-        foreach (var (label, _) in _entries)
-            labelWidth = Math.Max(
-                labelWidth,
-                (int)(_font.MeasureString(label).X * OptionLabelScale * UiScale)
-            );
+        foreach (var row in _rows)
+        {
+            var label = row switch
+            {
+                EntryRow entry => entry.Label,
+                MenuRow menuRow => menuRow.Submenu.Label,
+                _ => null,
+            };
+            if (label is not null)
+                labelWidth = Math.Max(
+                    labelWidth,
+                    (int)(_font.MeasureString(label).X * OptionLabelScale * UiScale)
+                );
+        }
         var popupWidth = Math.Max(Bounds.Width, labelWidth) + 2 * padding;
         var screen = ScreenBounds;
-        var fitsBelow = Bounds.Bottom + detach + popupHeight <= screen.Bottom;
-        var popupY = fitsBelow
-            ? Bounds.Bottom + detach
-            : Math.Max(screen.Y, Bounds.Y - detach - popupHeight);
-        _popup.ArrangeInSlot(new Rectangle(Bounds.X, popupY, popupWidth, popupHeight), UiScale);
+
+        Rectangle popupRect;
+        if (Parent?.Parent is UiMenu)
+        {
+            // Nested: open sideways next to the header row, right unless there is no room.
+            var fitsRight = Bounds.Right + detach + popupWidth <= screen.Right;
+            var x = fitsRight
+                ? Bounds.Right + detach
+                : Math.Max(screen.X, Bounds.X - detach - popupWidth);
+            var y = Math.Clamp(Bounds.Y, screen.Y, Math.Max(screen.Y, screen.Bottom - popupHeight));
+            popupRect = new Rectangle(x, y, popupWidth, popupHeight);
+        }
+        else
+        {
+            var fitsBelow = Bounds.Bottom + detach + popupHeight <= screen.Bottom;
+            var popupY = fitsBelow
+                ? Bounds.Bottom + detach
+                : Math.Max(screen.Y, Bounds.Y - detach - popupHeight);
+            popupRect = new Rectangle(Bounds.X, popupY, popupWidth, popupHeight);
+        }
+        _popup.ArrangeInSlot(popupRect, UiScale);
     }
 
     protected override void OnUpdate(UiInput input, double dt)
     {
         base.OnUpdate(input, dt);
 
-        // Click outside both the header and the popup closes it.
+        // Flat mode (no entry texture): highlight the hovered row via its background fill.
+        // With a texture, the texture tint already provides the hover highlight.
+        if (_entryTexture is null)
+            foreach (var button in _entryButtons)
+                button.BackgroundColor = button.IsHovered ? OptionHoverColor : Color.Transparent;
+
+        // Click outside the header, the popup, and any open submenu popup closes this menu.
         if (
             _popup.Visible
             && input.LeftPressed
             && !Bounds.Contains(input.MousePosition)
             && !_popup.Bounds.Contains(input.MousePosition)
+            && !OpenDescendantPopupContains(input.MousePosition)
         )
             IsOpen = false;
+    }
+
+    private bool OpenDescendantPopupContains(Point point)
+    {
+        foreach (var child in _popup.Children)
+            if (
+                child is UiMenu submenu
+                && submenu.IsOpen
+                && (
+                    submenu._popup.Bounds.Contains(point)
+                    || submenu.OpenDescendantPopupContains(point)
+                )
+            )
+                return true;
+        return false;
     }
 
     private void RebuildEntries()
     {
         _popup.Clear();
-        foreach (var (label, onClick) in _entries)
-        {
-            var button = new UiButton(_entryTexture, _font, label)
+        _entryButtons.Clear();
+        foreach (var row in _rows)
+            switch (row)
             {
-                AlignH = UiAlign.Center,
-                RelWidth = EntryWidthFraction,
-                RelHeight = EntryHeightFraction,
-                LabelScale = OptionLabelScale,
-                LabelColor = Color.WhiteSmoke,
-                LabelHoverColor = Color.White,
-                LabelDisableColor = Color.WhiteSmoke,
-                BackgroundColor = Color.Transparent,
-                TextureIdleColor = OptionIdleColor,
-                TextureHoverColor = OptionHoverColor,
-            };
-            button.Clicked += _ =>
-            {
-                IsOpen = false;
-                onClick();
-            };
-            _popup.Add(button);
-        }
+                case EntryRow entry:
+                {
+                    var button = new UiButton(_entryTexture, _font, entry.Label)
+                    {
+                        AlignH = UiAlign.Center,
+                        RelWidth = EntryWidthFraction,
+                        RelHeight = EntryHeightFraction,
+                        LabelScale = OptionLabelScale,
+                        LabelColor = Color.WhiteSmoke,
+                        LabelHoverColor = Color.White,
+                        LabelDisableColor = Color.WhiteSmoke,
+                        BackgroundColor = Color.Transparent,
+                        TextureIdleColor = OptionIdleColor,
+                        TextureHoverColor = OptionHoverColor,
+                    };
+                    button.Clicked += _ =>
+                    {
+                        IsOpen = false;
+                        entry.OnClick();
+                    };
+                    _popup.Add(button);
+                    _entryButtons.Add(button);
+                    break;
+                }
+                case MenuRow menuRow:
+                    menuRow.Submenu.LabelScale = OptionLabelScale;
+                    _popup.Add(menuRow.Submenu);
+                    break;
+            }
     }
 }

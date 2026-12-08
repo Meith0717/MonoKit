@@ -155,6 +155,14 @@ public class UiPlaygroundScreen(AppHost appHost, GameServiceContainer services) 
         buttons.Add(disabled);
         panel.Add(Row(font, "Buttons", buttons));
 
+        var submenu = new UiMenu(buttonTex, font, "More");
+        submenu.AddEntry("Action A", () => DemoAudio.PlayUi(appHost, "confirm"));
+        submenu.AddEntry("Action B", () => { });
+        var menu = new UiMenu(buttonTex, font, "Menu");
+        menu.AddEntry("Do something", () => DemoAudio.PlayUi(appHost, "click"));
+        menu.AddMenu("More", submenu);
+        panel.Add(Row(font, "Menu", menu));
+
         // ------- Right column: tab view -------
         var tabs = new UiTabView(new Color(30, 30, 38))
         {
